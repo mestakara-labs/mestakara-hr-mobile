@@ -153,6 +153,11 @@ class ClockController extends Notifier<ClockState> {
     // 2. Lokasi kerja (dari cache bila offline) & titik GPS terbaik.
     state = state.copyWith(phase: ClockPhase.locating);
     List<WorkLocation> locations;
+    // Hasil gagal sebelumnya tersimpan di provider (tidak autoDispose):
+    // muat ulang agar lokasi kerja diambil lagi saat sinyal sudah kembali.
+    if (ref.read(workLocationsProvider).hasError) {
+      ref.invalidate(workLocationsProvider);
+    }
     try {
       locations = await ref.read(workLocationsProvider.future);
     } catch (_) {

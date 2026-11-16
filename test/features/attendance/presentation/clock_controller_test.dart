@@ -113,6 +113,25 @@ void main() {
   ClockState state([ClockEventType t = type]) => container.read(clockControllerProvider(t));
 
   group('start', () {
+    test('lokasi kerja gagal dimuat → tetap siap absen, lalu diambil ulang saat dicoba lagi', () async {
+      var calls = 0;
+      locations = () async {
+        calls++;
+        if (calls == 1) throw const NetworkFailure();
+        return [blokA];
+      };
+      final c = controller();
+
+      expect(await c.start(), isNull);
+      expect(state().phase, ClockPhase.ready);
+      expect(state().locations, isEmpty); // server yang memutuskan area
+
+      // Hasil gagal tidak "terkunci" di provider: percobaan berikutnya mengambil ulang.
+      expect(await c.start(), isNull);
+      expect(calls, 2);
+      expect(state().locations, [blokA]);
+    });
+
     test('periksa HP → cari GPS (dengan progres) → siap, di dalam area', () async {
       final c = controller();
       final phases = <ClockPhase>[];
