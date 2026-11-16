@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mestakara_hr_mobile/features/wellbeing/data/wellbeing_mapper.dart';
+import 'package:mestakara_hr_mobile/shared/data/wellbeing_mapper.dart';
 import 'package:mestakara_hr_mobile/features/wellbeing/domain/wellbeing_entities.dart';
 import 'package:mestakara_hr_mobile/features/wellbeing/presentation/mood_note_controller.dart';
 import 'package:mestakara_hr_mobile/features/wellbeing/presentation/wellbeing_labels.dart';

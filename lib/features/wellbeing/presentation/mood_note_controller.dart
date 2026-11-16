@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/wellbeing_mapper.dart';
+import '../../../shared/data/wellbeing_mapper.dart';
 import '../domain/wellbeing_entities.dart';
 
 /// State isian mood & curhat di layar absen. Semua opsional (MOOD-03).

@@ -1,7 +1,7 @@
 /// Keterangan dinas luar (DL-03), lapisan domain (Dart murni).
 ///
 /// Tidak punya endpoint sendiri: ikut terkirim di payload absen masuk
-/// mode Dinas Luar (lihat data/field_duty_mapper.dart).
+/// mode Dinas Luar (lihat lib/shared/data/field_duty_mapper.dart).
 class FieldDutyInfo {
   const FieldDutyInfo({
     this.destination = '',

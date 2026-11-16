@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/field_duty_mapper.dart';
+import '../../../shared/data/field_duty_mapper.dart';
 import '../domain/field_duty_entities.dart';
 
 /// State isian keterangan dinas luar (DL-03) di layar absen.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mestakara_hr_mobile/features/field_duty/data/field_duty_mapper.dart';
+import 'package:mestakara_hr_mobile/shared/data/field_duty_mapper.dart';
 import 'package:mestakara_hr_mobile/features/field_duty/domain/field_duty_entities.dart';
 import 'package:mestakara_hr_mobile/features/field_duty/presentation/field_duty_controller.dart';
 
