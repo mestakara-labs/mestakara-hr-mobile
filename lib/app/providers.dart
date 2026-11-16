@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/locations/data/gps_service.dart';
+import '../features/locations/domain/location_entities.dart';
 import '../features/notifications/data/local_notifications.dart';
 import '../features/notifications/domain/reminder_scheduler.dart';
+import '../features/schedule/data/schedule_repository_impl.dart';
+import '../features/schedule/domain/schedule_repository.dart';
 
 // Sesi login (sessionProvider, currentUserProvider, …) adalah state seluruh
 // aplikasi milik fitur auth. Diteruskan dari sini agar fitur lain tidak
@@ -14,6 +18,10 @@ export '../features/auth/presentation/auth_providers.dart'
         StartupStep,
         currentUserProvider,
         sessionProvider;
+
+// Pesan kegagalan GPS (izin ditolak, GPS mati, lokasi tidak ditemukan),
+// ditangkap layar yang memakai [gpsBestFixProvider].
+export '../features/locations/data/gps_service.dart' show GpsException;
 
 /// Provider lintas fitur (composition root).
 ///
@@ -28,3 +36,23 @@ export '../features/auth/presentation/auth_providers.dart'
 final reminderSchedulerProvider = Provider<ReminderScheduler>(
   (ref) => const LocalReminderScheduler(),
 );
+
+/// Jadwal shift untuk fitur lain (kontrak domain jadwal), mis. jendela absen
+/// di layar absen bawahan (PROXY-13). Mengikuti `scheduleRepositoryProvider`,
+/// jadi di tes cukup override provider itu.
+final sharedScheduleRepositoryProvider = Provider<ScheduleRepository>(
+  (ref) => ref.watch(scheduleRepositoryProvider),
+);
+
+/// Pengambil titik GPS terbaik dari beberapa sampel (ATT-01), lihat
+/// [GpsService.bestFix]. Melempar [GpsException] bila gagal.
+typedef GpsBestFix = Future<GpsFix> Function({
+  void Function(int done, GpsFix latest)? onProgress,
+});
+
+/// Dipakai layar absen bawahan (posisi GPS atasan, PROXY-05).
+/// Di tes, ganti dengan `gpsBestFixProvider.overrideWithValue(...)`.
+final gpsBestFixProvider = Provider<GpsBestFix>((ref) => GpsService.bestFix);
+
+/// Jumlah titik GPS yang diambil per absen ("Titik 3 dari 5").
+const gpsSamples = GpsService.samples;

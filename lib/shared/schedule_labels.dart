@@ -1,8 +1,9 @@
-import '../domain/schedule_entities.dart';
+import '../features/schedule/domain/schedule_entities.dart';
 
 /// Teks tampilan untuk [ScheduleDay].
 ///
-/// Dipakai juga oleh layar absen bawahan (jendela absen).
+/// Dipakai oleh layar jadwal shift dan layar absen bawahan (jendela absen),
+/// karena itu berada di lib/shared/.
 extension ScheduleDayLabels on ScheduleDay {
   /// "08:00" → "08.00" (gaya penulisan jam Indonesia).
   static String dot(String? hhmm) => (hhmm ?? '--:--').replaceAll(':', '.');
