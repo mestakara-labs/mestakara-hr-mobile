@@ -16,8 +16,9 @@ import '../../attendance/sync_service.dart';
 import '../../auth/session.dart';
 import '../../locations/gps_service.dart';
 import '../../locations/location_models.dart';
-import '../../schedule/schedule_api.dart';
-import '../../schedule/schedule_models.dart';
+import '../../schedule/data/schedule_repository_impl.dart';
+import '../../schedule/domain/schedule_entities.dart';
+import '../../schedule/presentation/schedule_labels.dart';
 import '../proxy_models.dart';
 import 'proxy_map.dart';
 import 'proxy_result_screen.dart';
@@ -96,11 +97,8 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
     }
 
     // 3. Jendela absen hari ini & status koneksi.
-    try {
-      _today = await ScheduleApi.day(DateTime.now());
-    } catch (_) {
-      _today = null; // belum ada cache jadwal
-    }
+    // Gagal (mis. belum ada cache jadwal) → null.
+    _today = (await ref.read(scheduleRepositoryProvider).day(DateTime.now())).valueOrNull;
     _online = await checkOnline();
     if (mounted) setState(() {});
   }

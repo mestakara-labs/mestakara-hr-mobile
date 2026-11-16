@@ -30,39 +30,12 @@ class ScheduleDay {
   final int? lateToleranceMinutes;
   final String? holidayName;
 
-  /// "08:00" → "08.00" (gaya penulisan jam Indonesia).
-  static String dot(String? hhmm) => (hhmm ?? '--:--').replaceAll(':', '.');
-
-  /// "08.00–16.00"
-  String get hours => '${dot(startTime)}–${dot(endTime)}';
-
-  /// "07.30–08.10"
-  String get checkinWindow => '${dot(checkinOpen)}–${dot(checkinClose)}';
-
-  /// "16.00–20.00"
-  String get checkoutWindow => '${dot(checkoutOpen)}–${dot(checkoutClose)}';
-
   /// Gabungkan tanggal jadwal dengan jam "HH:mm".
   DateTime? at(String? hhmm) {
     if (hhmm == null) return null;
     final p = hhmm.split(':');
     return DateTime(date.year, date.month, date.day, int.parse(p[0]), int.parse(p[1]));
   }
-
-  factory ScheduleDay.fromJson(Map<String, dynamic> j) => ScheduleDay(
-    date: DateTime.parse(j['date']),
-    shiftCode: j['shift_code'] ?? '-',
-    shiftName: j['shift_name'] ?? '-',
-    isOff: j['is_off'] == true,
-    startTime: j['start_time'],
-    endTime: j['end_time'],
-    checkinOpen: j['checkin_open'],
-    checkinClose: j['checkin_close'],
-    checkoutOpen: j['checkout_open'],
-    checkoutClose: j['checkout_close'],
-    lateToleranceMinutes: j['late_tolerance_minutes'],
-    holidayName: j['holiday_name'],
-  );
 }
 
 /// Hari libur mendatang.
@@ -72,9 +45,6 @@ class Holiday {
   final DateTime date;
   final String name;
   final String type; // mis. "Libur Nasional", "Cuti Bersama"
-
-  factory Holiday.fromJson(Map<String, dynamic> j) =>
-      Holiday(date: DateTime.parse(j['date']), name: j['name'] ?? '', type: j['type'] ?? '');
 }
 
 /// Isi GET /mobile/schedules untuk satu rentang tanggal.
@@ -99,15 +69,5 @@ class ScheduleRange {
       }
     }
     return null;
-  }
-
-  factory ScheduleRange.fromJson(Map<String, dynamic> j) {
-    final group = j['work_group'] as Map<String, dynamic>? ?? {};
-    return ScheduleRange(
-      workGroupName: group['name'] ?? '-',
-      locationNames: (group['locations'] as List? ?? []).map((e) => e.toString()).toList(),
-      days: (j['items'] as List? ?? []).map((e) => ScheduleDay.fromJson(e)).toList(),
-      holidays: (j['holidays'] as List? ?? []).map((e) => Holiday.fromJson(e)).toList(),
-    );
   }
 }

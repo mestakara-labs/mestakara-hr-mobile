@@ -4,7 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/local_db.dart';
 import '../notifications/local_notifications.dart';
-import '../schedule/schedule_api.dart';
+import '../schedule/data/schedule_repository_impl.dart';
 
 /// Shift hari ini.
 class TodayShift {
@@ -195,6 +195,7 @@ final subordinateCountsProvider =
 /// Dipanggil sekali saat beranda dibuka oleh pengguna yang absen sendiri.
 final shiftRemindersProvider = FutureProvider.autoDispose<void>((ref) async {
   final now = DateTime.now();
-  final range = await ScheduleApi.range(now, now.add(const Duration(days: 14)));
+  final range = (await ref.watch(scheduleRepositoryProvider).range(now, now.add(const Duration(days: 14))))
+      .valueOrThrow;
   await LocalNotifications.scheduleShiftReminders(range.days);
 });

@@ -33,7 +33,7 @@ import '../features/proxy_attendance/screens/proxy_confirm_screen.dart';
 import '../features/proxy_attendance/screens/proxy_result_screen.dart';
 import '../features/proxy_attendance/screens/recorded_events_screen.dart';
 import '../features/proxy_attendance/screens/select_subordinates_screen.dart';
-import '../features/schedule/schedule_screen.dart';
+import '../features/schedule/presentation/screens/schedule_screen.dart';
 import 'main_shell.dart';
 
 /// DAFTAR SEMUA HALAMAN APLIKASI.

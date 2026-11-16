@@ -4,13 +4,14 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../schedule/schedule_models.dart';
+import '../schedule/domain/schedule_entities.dart';
 
 /// Notifikasi lokal: pengingat absen masuk & pulang (NOTIF-01).
 ///
 /// - Pengingat masuk  : saat jendela absen masuk dibuka (mis. 07.30).
 /// - Pengingat pulang : saat shift selesai (mis. 16.00).
-/// Dijadwalkan ulang setiap jadwal shift dimuat (lihat schedule_api.dart).
+/// Dijadwalkan ulang setiap jadwal shift dimuat (lihat
+/// schedule/presentation/schedule_providers.dart dan home_api.dart).
 ///
 /// TODO(push): notifikasi push dari server (NOTIF-02/03/04) memakai
 /// firebase_messaging setelah google-services.json tersedia.
@@ -70,8 +71,8 @@ class LocalNotifications {
           id++,
           clockIn,
           'Pengingat absen masuk',
-          'Shift ${day.shiftName} mulai ${ScheduleDay.dot(day.startTime)}. '
-              'Jendela absen masuk dibuka ${ScheduleDay.dot(day.checkinOpen)}.',
+          'Shift ${day.shiftName} mulai ${_dot(day.startTime)}. '
+              'Jendela absen masuk dibuka ${_dot(day.checkinOpen)}.',
         );
       }
       if (clockOut != null && clockOut.isAfter(now) && clockOut.isBefore(limit)) {
@@ -79,7 +80,7 @@ class LocalNotifications {
           id++,
           clockOut,
           'Pengingat absen pulang',
-          'Shift selesai. Absen pulang sebelum ${ScheduleDay.dot(day.checkoutClose)} WIB.',
+          'Shift selesai. Absen pulang sebelum ${_dot(day.checkoutClose)} WIB.',
         );
       }
     }
@@ -97,3 +98,6 @@ class LocalNotifications {
     );
   }
 }
+
+/// "08:00" → "08.00" (gaya penulisan jam Indonesia); null → "--:--".
+String _dot(String? hhmm) => (hhmm ?? '--:--').replaceAll(':', '.');
