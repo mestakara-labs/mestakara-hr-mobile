@@ -6,7 +6,8 @@ import '../../../app/theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/session.dart';
-import '../../wellbeing/mood.dart';
+import '../../wellbeing/domain/wellbeing_entities.dart';
+import '../../wellbeing/presentation/wellbeing_labels.dart';
 import '../widgets/status_hero.dart';
 
 /// Status pengiriman absen setelah tombol absen ditekan.

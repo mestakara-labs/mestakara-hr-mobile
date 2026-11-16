@@ -5,7 +5,7 @@ import '../../core/platform/device_identity.dart';
 import '../../core/platform/device_integrity.dart';
 import '../auth/auth_models.dart';
 import '../locations/location_models.dart';
-import '../wellbeing/mood.dart';
+import '../wellbeing/domain/wellbeing_entities.dart';
 import 'attendance_models.dart';
 import 'attendance_queue.dart';
 import 'screens/clock_result_screen.dart';
