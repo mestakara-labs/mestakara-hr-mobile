@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../payroll_api.dart';
-import '../payroll_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/payroll_entities.dart';
+import '../payroll_providers.dart';
 
 /// Tab "Upah" (desain: "Tahap Berikutnya / Upah", PAY-01, PAY-02, PAY-06).
 ///

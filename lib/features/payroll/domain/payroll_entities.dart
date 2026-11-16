@@ -1,12 +1,14 @@
+/// Entity upah & slip (PRD 4.11). Dart murni: tanpa JSON, tanpa UI.
+///
+/// Semua nilai dihitung server (PAY-05) — aplikasi hanya menampilkan.
+library;
+
 /// Satu baris rincian slip, mis. "Premi hadir penuh · Rp500.000".
 class PayLine {
   const PayLine(this.label, this.amount);
 
   final String label;
   final num amount;
-
-  factory PayLine.fromJson(Map<String, dynamic> j) =>
-      PayLine(j['label'] ?? '', j['amount'] as num? ?? 0);
 }
 
 /// Slip upah satu periode. Semua nilai dihitung server (PAY-05) —
@@ -55,34 +57,6 @@ class Payslip {
   final String? positionName;
   final String? subUnitName;
   final String? pdfUrl;
-
-  factory Payslip.fromJson(Map<String, dynamic> j) {
-    final bank = j['bank'] as Map<String, dynamic>? ?? {};
-    final employee = j['employee'] as Map<String, dynamic>?;
-    List<PayLine> lines(String key) =>
-        (j[key] as List? ?? []).map((e) => PayLine.fromJson(e)).toList();
-    return Payslip(
-      period: j['period'] ?? '',
-      periodLabel: j['period_label'] ?? '',
-      isLocked: j['status'] == 'locked',
-      scheme: j['scheme'] ?? '',
-      hke: j['hke'] ?? 0,
-      presentDays: j['present_days'] ?? 0,
-      earnings: lines('earnings'),
-      deductions: lines('deductions'),
-      grossPay: j['gross_pay'] ?? 0,
-      totalDeductions: j['total_deductions'] ?? 0,
-      netPay: j['net_pay'] ?? 0,
-      bankName: bank['name'] ?? '-',
-      bankAccountMasked: bank['account_masked'] ?? '',
-      bankHolder: bank['holder'] ?? '',
-      employeeName: employee?['name'],
-      registrationNumber: employee?['registration_number'],
-      positionName: employee?['position_name'],
-      subUnitName: employee?['sub_unit_name'],
-      pdfUrl: j['pdf_url'],
-    );
-  }
 }
 
 /// Isi halaman Upah: daftar slip + catatan periode draf.
@@ -94,9 +68,4 @@ class PayslipList {
   final String? draftNote;
 
   Payslip? get latest => items.isEmpty ? null : items.first;
-
-  factory PayslipList.fromJson(Map<String, dynamic> j) => PayslipList(
-    items: (j['items'] as List? ?? []).map((e) => Payslip.fromJson(e)).toList(),
-    draftNote: j['draft_note'],
-  );
 }

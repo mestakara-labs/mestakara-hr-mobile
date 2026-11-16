@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../payroll_api.dart';
-import '../payroll_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/payroll_entities.dart';
+import '../payroll_providers.dart';
 
 /// Rincian slip upah satu periode (desain: "Upah - Slip Detail", PAY-03).
 ///
