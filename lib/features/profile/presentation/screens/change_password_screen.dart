@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../auth/auth_api.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/profile_entities.dart';
+import '../profile_providers.dart';
 
 /// Layar "Ganti Kata Sandi" (AUTH-12).
 ///
 /// Alur: isi 3 kolom → cek di HP (minimal 8 karakter & sama) →
 /// kirim ke server → kembali ke Profil.
-class ChangePasswordScreen extends StatefulWidget {
+class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
 
   @override
-  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+  ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _current = TextEditingController();
   final _new = TextEditingController();
   final _confirm = TextEditingController();
@@ -32,28 +34,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
+  /// Aturan isian ada di use case ChangePassword (domain); pesan
+  /// kesalahan ditampilkan di bawah kolom, bukan snackbar.
   Future<void> _save() async {
-    String? error;
-    if (_current.text.isEmpty) {
-      error = 'Isi kata sandi saat ini.';
-    } else if (_new.text.length < 8) {
-      error = 'Kata sandi baru minimal 8 karakter.';
-    } else if (_new.text != _confirm.text) {
-      error = 'Ulangi kata sandi baru belum sama.';
-    }
-    setState(() => _error = error);
-    if (error != null) return;
-
-    setState(() => _loading = true);
-    try {
-      await AuthApi.changePassword(currentPassword: _current.text, newPassword: _new.text);
-      if (!mounted) return;
-      showMessage(context, 'Kata sandi berhasil diganti.');
-      context.pop();
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _loading = false);
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    final result = await ref.read(profileActionsProvider).changePassword(
+      PasswordChange(
+        currentPassword: _current.text,
+        newPassword: _new.text,
+        confirmation: _confirm.text,
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    switch (result) {
+      case Ok():
+        showMessage(context, 'Kata sandi berhasil diganti.');
+        context.pop();
+      case Err(:final failure):
+        setState(() => _error = failure.message);
     }
   }
 
