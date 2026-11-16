@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../profile_api.dart';
+import '../../../../app/theme.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../profile_labels.dart';
+import '../profile_providers.dart';
 
 /// Layar "Data Diri" (desain Profil / Data Diri): 4 tab — Biodata,
 /// Pendidikan, Keluarga, Rekening. Hanya baca; perubahan lewat Admin SDM.
@@ -35,10 +36,10 @@ class _PersonalDataScreenState extends ConsumerState<PersonalDataScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ...switch (_tab) {
-                  0 => [_section('IDENTITAS', data.identity), _section('KONTAK & ALAMAT', data.contact)],
-                  1 => _many('PENDIDIKAN', data.educations),
-                  2 => _many('ANGGOTA KELUARGA', data.family),
-                  _ => _many('REKENING', data.bankAccounts),
+                  0 => [_section('IDENTITAS', data.identityFields), _section('KONTAK & ALAMAT', data.contactFields)],
+                  1 => _many('PENDIDIKAN', data.educationFields),
+                  2 => _many('ANGGOTA KELUARGA', data.familyFields),
+                  _ => _many('REKENING', data.bankAccountFields),
                 },
                 const SizedBox(height: 16),
                 const InfoBanner(
