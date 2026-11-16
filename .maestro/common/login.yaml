@@ -8,7 +8,7 @@ appId: id.co.ptpn.mestakara.mestakara_hr_mobile
       all: allow
 - extendedWaitUntil:
     visible: "Masuk ke Akun Anda"
-    timeout: 20000
+    timeout: 30000 # start pertama bisa lambat di emulator
 - tapOn: "Masukkan pengenal akun"
 - inputText: ${USERNAME}
 - tapOn: "Masukkan kata sandi"

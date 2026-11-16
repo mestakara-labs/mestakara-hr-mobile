@@ -21,9 +21,9 @@ tags: [smoke, approval]
     text: "Setujui"
     index: 0
 - assertVisible: "Setujui pengajuan?"
-- tapOn:
+- tapOn: # tombol dialog: "Setujui" tepat di atas "Batal" (tombol bertumpuk)
     text: "Setujui"
-    rightOf: "Batal"
+    above: "Batal"
 - extendedWaitUntil:
     visible: "Menunggu · 2"
     timeout: 10000
