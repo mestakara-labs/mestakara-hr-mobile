@@ -8,7 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
 import 'features/attendance/sync_service.dart';
-import 'features/auth/screens/splash_screen.dart';
+import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/notifications/data/local_notifications.dart';
 
 /// Titik awal aplikasi.

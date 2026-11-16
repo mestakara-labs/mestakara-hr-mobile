@@ -3,7 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/formatters.dart';
 import '../../core/platform/device_identity.dart';
 import '../../core/platform/device_integrity.dart';
-import '../auth/auth_models.dart';
+import '../auth/domain/auth_entities.dart';
 import '../locations/domain/location_entities.dart';
 import '../wellbeing/domain/wellbeing_entities.dart';
 import 'attendance_models.dart';

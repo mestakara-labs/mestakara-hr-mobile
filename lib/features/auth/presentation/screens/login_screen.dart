@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/env.dart';
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../session.dart';
+import '../../../../app/env.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/failure.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/usecases/login.dart';
+import '../auth_providers.dart';
 
 /// Layar login (desain: "Mestakara HR / Login", "Login / Ditolak – Akun
 /// Terikat HP Lain", "Login / Sesi Berakhir – Antrean Aman").
@@ -33,11 +35,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  /// Aturan isian ada di use case Login (domain). Isian kosong ditolak
+  /// sebelum tombol masuk ke keadaan memuat.
   Future<void> _submit() async {
-    if (_loginCtrl.text.trim().isEmpty || _passwordCtrl.text.isEmpty) {
+    final invalid = validateLoginInput(
+      login: _loginCtrl.text,
+      password: _passwordCtrl.text,
+    );
+    if (invalid != null) {
       setState(() {
         _errorTitle = 'Data belum lengkap';
-        _errorMessage = 'Isi pengenal akun dan kata sandi.';
+        _errorMessage = invalid;
       });
       return;
     }
@@ -45,16 +53,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _loading = true;
       _errorTitle = null;
     });
-    try {
-      await ref.read(sessionProvider.notifier).login(_loginCtrl.text, _passwordCtrl.text);
-      // Router otomatis pindah ke beranda setelah status login berubah.
-    } on ApiException catch (e) {
-      setState(() {
-        _errorTitle = e.code == 'device_bound' ? 'Akun terikat ke HP lain' : 'Gagal masuk';
-        _errorMessage = e.message;
-      });
-    } finally {
-      if (mounted) setState(() => _loading = false);
+    final result = await ref
+        .read(sessionProvider.notifier)
+        .login(_loginCtrl.text, _passwordCtrl.text);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        // Router otomatis pindah ke beranda setelah status login berubah.
+        setState(() => _loading = false);
+      case Err(:final failure):
+        setState(() {
+          _loading = false;
+          _errorTitle = switch (failure) {
+            ServerFailure(code: 'device_bound') => 'Akun terikat ke HP lain',
+            ValidationFailure() => 'Data belum lengkap',
+            _ => 'Gagal masuk',
+          };
+          _errorMessage = failure.message;
+        });
     }
   }
 

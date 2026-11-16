@@ -15,6 +15,10 @@ import 'token_storage.dart';
 /// Di tes, ganti dengan `dioProvider.overrideWithValue(...)`.
 final dioProvider = Provider<Dio>((ref) => Api.dio);
 
+/// Dio tanpa interceptor token ([Api.plain]), untuk data source login.
+/// Di tes, ganti dengan `plainDioProvider.overrideWithValue(...)`.
+final plainDioProvider = Provider<Dio>((ref) => Api.plain);
+
 /// Satu-satunya pintu aplikasi ke backend.
 ///
 /// Cara pakai di file `<fitur>_api.dart`:

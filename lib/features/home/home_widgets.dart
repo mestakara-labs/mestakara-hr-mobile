@@ -9,7 +9,7 @@ import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../shared/widgets/widgets.dart';
 import '../attendance/attendance_queue.dart';
-import '../auth/auth_models.dart';
+import '../auth/domain/auth_entities.dart';
 import 'home_api.dart';
 
 /// Alamat aplikasi absen khusus Karyawan Tetap/PKWT (HOME-04).
@@ -36,7 +36,7 @@ class HomeHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            InitialsAvatar(user.initials, size: 48, solidOrange: true),
+            InitialsAvatar(Fmt.initials(user.name), size: 48, solidOrange: true),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

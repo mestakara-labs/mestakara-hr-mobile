@@ -13,7 +13,7 @@ import '../../../core/platform/device_integrity.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../attendance/attendance_queue.dart';
 import '../../attendance/sync_service.dart';
-import '../../auth/session.dart';
+import '../../../app/providers.dart';
 import '../../locations/data/gps_service.dart';
 import '../../locations/domain/location_entities.dart';
 import '../../schedule/data/schedule_repository_impl.dart';

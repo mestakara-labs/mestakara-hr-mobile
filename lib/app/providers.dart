@@ -3,6 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/notifications/data/local_notifications.dart';
 import '../features/notifications/domain/reminder_scheduler.dart';
 
+// Sesi login (sessionProvider, currentUserProvider, …) adalah state seluruh
+// aplikasi milik fitur auth. Diteruskan dari sini agar fitur lain tidak
+// import `presentation/` auth secara langsung.
+export '../features/auth/presentation/auth_providers.dart'
+    show
+        SessionController,
+        SessionState,
+        SessionStatus,
+        StartupStep,
+        currentUserProvider,
+        sessionProvider;
+
 /// Provider lintas fitur (composition root).
 ///
 /// Kenapa di sini, bukan di fitur pemiliknya: provider butuh Riverpod
