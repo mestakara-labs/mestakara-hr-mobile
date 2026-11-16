@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../organization_api.dart';
-import '../organization_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/organization_entities.dart';
+import '../organization_labels.dart';
+import '../organization_providers.dart';
 
 /// Riwayat Jabatan, hanya baca (desain: "Tahap Berikutnya / Riwayat Jabatan",
 /// ORG-02). Isi: ringkasan (masa kerja, jumlah jabatan, status) → garis
