@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/attendance/data/attendance_queue_repository_impl.dart';
+import '../features/attendance/domain/attendance_entities.dart';
+import '../features/attendance/domain/attendance_queue_repository.dart';
+import '../features/attendance/presentation/attendance_providers.dart';
 import '../features/locations/data/gps_service.dart';
 import '../features/locations/domain/location_entities.dart';
 import '../features/notifications/data/local_notifications.dart';
@@ -22,6 +26,15 @@ export '../features/auth/presentation/auth_providers.dart'
 // Pesan kegagalan GPS (izin ditolak, GPS mati, lokasi tidak ditemukan),
 // ditangkap layar yang memakai [gpsBestFixProvider].
 export '../features/locations/data/gps_service.dart' show GpsException;
+
+// Lokasi kerja karyawan (kontrak domain lokasi, cache di HP), dipakai layar
+// absen untuk pratinjau cek area. Di tes, ganti dengan
+// `workLocationsProvider.overrideWith(...)`.
+export '../features/locations/presentation/locations_providers.dart' show workLocationsProvider;
+
+// Isi antrean absen di HP (beranda: banner tertunda; absen bawahan: muat
+// ulang daftar saat antrean berubah). Milik fitur absensi.
+export '../features/attendance/presentation/attendance_providers.dart' show queueProvider;
 
 /// Provider lintas fitur (composition root).
 ///
@@ -56,3 +69,26 @@ final gpsBestFixProvider = Provider<GpsBestFix>((ref) => GpsService.bestFix);
 
 /// Jumlah titik GPS yang diambil per absen ("Titik 3 dari 5").
 const gpsSamples = GpsService.samples;
+
+/// Kirim antrean absen sekarang (lihat SyncQueue). Hasil per id absen;
+/// absen yang belum sempat terkirim tidak ada di hasil.
+typedef SyncAttendance = Future<Map<String, SyncResult>> Function();
+
+/// Dipakai pemicu sinkron di app.dart dan absen bawahan (PROXY).
+/// Di tes, ganti dengan `syncAttendanceProvider.overrideWithValue(...)`.
+final syncAttendanceProvider = Provider<SyncAttendance>(
+  (ref) => ref.watch(syncQueueProvider).call,
+);
+
+/// Antrean absen di HP (kontrak domain absensi), dipakai absen bawahan
+/// untuk menyimpan absen kind 'proxy'.
+final sharedAttendanceQueueProvider = Provider<AttendanceQueueRepository>(
+  (ref) => ref.watch(attendanceQueueRepositoryProvider),
+);
+
+/// Jumlah absen belum terkirim milik pengguna tersebut. Logout ditahan
+/// selama masih ada (AUTH-11). Melempar Failure bila antrean tak terbaca.
+final unsentAttendanceCountProvider = Provider<Future<int> Function(String userId)>((ref) {
+  final queue = ref.watch(attendanceQueueRepositoryProvider);
+  return (userId) async => unsentOf((await queue.all(userId)).valueOrThrow).length;
+});

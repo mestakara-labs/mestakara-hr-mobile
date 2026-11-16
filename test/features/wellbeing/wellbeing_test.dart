@@ -1,8 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mestakara_hr_mobile/features/wellbeing/data/wellbeing_mapper.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:mestakara_hr_mobile/features/wellbeing/domain/wellbeing_entities.dart';
-import 'package:mestakara_hr_mobile/features/wellbeing/presentation/mood_note_controller.dart';
-import 'package:mestakara_hr_mobile/features/wellbeing/presentation/wellbeing_labels.dart';
+import 'package:mestakara_hr_mobile/shared/data/wellbeing_mapper.dart';
+import 'package:mestakara_hr_mobile/shared/labels/wellbeing_labels.dart';
+import 'package:mestakara_hr_mobile/shared/widgets/mood_note_section.dart';
 
 void main() {
   test('Mood.fromApi mengenali nilai server, selain itu null', () {
@@ -43,26 +45,45 @@ void main() {
     });
   });
 
-  group('MoodNoteController', () {
-    test('menekan mood yang sama membatalkan pilihan', () {
-      final c = MoodNoteController()..selectMood(Mood.senang);
-      expect(c.mood, Mood.senang);
-      c.selectMood(Mood.senang);
-      expect(c.mood, isNull);
-    });
+  // Pilih/batal pilih mood & isian curhat kini disimpan ClockController
+  // (test/features/attendance/presentation/clock_controller_test.dart).
+  group('MoodNoteSection', () {
+    setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-    test('notePayload mengikuti isian', () {
-      final c = MoodNoteController();
-      expect(c.notePayload(), isNull);
-      c
-        ..setText('Halo')
-        ..toggleTag('a')
-        ..setAnonymous(true);
-      expect(c.notePayload(), {
-        'text': 'Halo',
-        'tags': ['a'],
-        'is_anonymous': true,
-      });
+    testWidgets('menampilkan isian & meneruskan perubahan lewat callback', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MoodNoteSection(
+                mood: Mood.lelah,
+                note: const MoodNote(tags: {'🤝 Kerja tim solid'}, anonymous: true),
+                isClockIn: false,
+                onMoodTap: (m) => events.add('mood:${m.api}'),
+                onTextChanged: (t) => events.add('text:$t'),
+                onTagTap: (t) => events.add('tag:$t'),
+                onAnonymousChanged: (v) => events.add('anon:$v'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Mood Pulang Kerja'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+      await tester.tap(find.text('Senang'));
+      await tester.enterText(find.byType(TextField), 'Halo');
+      await tester.tap(find.text('💪 Hari yang produktif'));
+      await tester.tap(find.byType(Switch));
+
+      expect(events, [
+        'mood:senang',
+        'text:Halo',
+        'tag:💪 Hari yang produktif',
+        'anon:false',
+      ]);
     });
   });
 }

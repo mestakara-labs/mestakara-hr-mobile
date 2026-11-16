@@ -8,7 +8,7 @@ import 'proxy_attendance_mapper.dart';
 /// Panggilan API untuk absen oleh atasan (PRD 4.4).
 ///
 /// Catatan: pengiriman absen bawahan TIDAK lewat file ini, tetapi lewat
-/// antrean (AttendanceQueue) + SyncService ke
+/// antrean absen (AttendanceQueueRepository) + SyncQueue milik fitur absensi ke
 /// POST /mobile/subordinate-attendance-events
 /// (lihat proxy_attendance_queue_data_source.dart).
 ///

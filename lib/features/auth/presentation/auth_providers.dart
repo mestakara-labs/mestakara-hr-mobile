@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart' show unsentAttendanceCountProvider;
 import '../../../core/api_client.dart';
 import '../../../core/domain/result.dart';
-import '../../attendance/attendance_queue.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_entities.dart';
 import '../domain/usecases/login.dart';
@@ -121,10 +121,14 @@ class SessionController extends Notifier<SessionState> {
 
   /// Logout ditolak bila masih ada absen belum terkirim (AUTH-11).
   /// Mengembalikan jumlah absen tertunda; 0 berarti logout berhasil.
+  ///
+  /// Antrean absen milik fitur absensi, jadi jumlahnya diambil lewat
+  /// lib/app/providers.dart (import melingkar dengan file itu disengaja dan
+  /// aman: provider baru dibaca saat dipakai).
   Future<int> logout() async {
     final unsent = await Logout(
       ref.read(authRepositoryProvider),
-      unsentCount: AttendanceQueue.unsentCount,
+      unsentCount: ref.read(unsentAttendanceCountProvider),
     )(state.user?.id);
     if (unsent > 0) return unsent;
     state = const SessionState(status: SessionStatus.loggedOut);
@@ -133,7 +137,7 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> _onExpired() async {
     final userId = (await ref.read(authRepositoryProvider).lastUserId()).valueOrNull;
-    final unsent = userId == null ? 0 : await AttendanceQueue.unsentCount(userId);
+    final unsent = userId == null ? 0 : await ref.read(unsentAttendanceCountProvider)(userId);
     state = SessionState(
       status: SessionStatus.loggedOut,
       expiredNotice: unsent > 0

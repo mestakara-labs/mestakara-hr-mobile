@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart';
 import '../../../core/api_client.dart';
 import '../../../core/data/guard.dart';
 import '../../../core/domain/result.dart';
@@ -15,7 +16,10 @@ final proxyAttendanceRemoteDataSourceProvider = Provider(
 );
 
 final proxyAttendanceQueueDataSourceProvider = Provider(
-  (ref) => const ProxyAttendanceQueueDataSource(),
+  (ref) => ProxyAttendanceQueueDataSource(
+    ref.watch(sharedAttendanceQueueProvider),
+    ref.watch(syncAttendanceProvider),
+  ),
 );
 
 final proxyAttendanceRepositoryProvider = Provider<ProxyAttendanceRepository>(

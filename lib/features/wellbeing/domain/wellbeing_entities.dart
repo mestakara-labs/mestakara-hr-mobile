@@ -1,8 +1,8 @@
 /// Entity mood & curhat (lapisan domain, Dart murni).
 ///
 /// Mood dan curhat tidak punya endpoint sendiri: keduanya ikut terkirim
-/// di payload absen (lihat data/wellbeing_mapper.dart). Emoji & label
-/// tampilan ada di presentation/wellbeing_labels.dart.
+/// di payload absen (lihat lib/shared/data/wellbeing_mapper.dart). Emoji & label
+/// tampilan ada di lib/shared/labels/wellbeing_labels.dart (dipakai layar absen).
 library;
 
 /// Pilihan mood harian (MOOD-01). Nilai [api] dikirim ke server.

@@ -1,5 +1,5 @@
 import '../../../core/formatters.dart';
-import '../../attendance/attendance_queue.dart';
+import '../../attendance/domain/attendance_entities.dart';
 import '../domain/proxy_attendance_entities.dart';
 
 /// JSON API & baris antrean HP → entity absen oleh atasan.

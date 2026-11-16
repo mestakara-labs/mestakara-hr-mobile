@@ -3,7 +3,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/domain/result.dart';
-import '../../attendance/attendance_queue.dart';
 import '../data/proxy_attendance_repository_impl.dart';
 import '../domain/proxy_attendance_entities.dart';
 import '../domain/usecases/submit_proxy_attendance.dart';

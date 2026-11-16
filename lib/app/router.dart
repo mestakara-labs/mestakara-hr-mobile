@@ -6,12 +6,13 @@ import '../core/platform/device_integrity.dart';
 import '../features/approval/presentation/screens/approval_detail_screen.dart';
 import '../features/approval/presentation/screens/approvals_screen.dart';
 import '../features/approval/presentation/screens/reject_approval_screen.dart';
-import '../features/attendance/screens/blocked_screen.dart';
-import '../features/attendance/screens/clock_result_screen.dart';
-import '../features/attendance/screens/clock_screen.dart';
-import '../features/attendance/screens/history_detail_screen.dart';
-import '../features/attendance/screens/history_screen.dart';
-import '../features/attendance/screens/pending_screen.dart';
+import '../features/attendance/domain/attendance_entities.dart';
+import '../features/attendance/presentation/screens/blocked_screen.dart';
+import '../features/attendance/presentation/screens/clock_result_screen.dart';
+import '../features/attendance/presentation/screens/clock_screen.dart';
+import '../features/attendance/presentation/screens/history_detail_screen.dart';
+import '../features/attendance/presentation/screens/history_screen.dart';
+import '../features/attendance/presentation/screens/pending_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/auth/presentation/auth_providers.dart';
@@ -89,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/clock/:type', // type: in | out
         builder: (_, s) => ClockScreen(
-          eventType: s.pathParameters['type'] == 'out' ? 'clock_out' : 'clock_in',
+          type: s.pathParameters['type'] == 'out' ? ClockEventType.clockOut : ClockEventType.clockIn,
         ),
       ),
       GoRoute(

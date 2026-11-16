@@ -99,11 +99,14 @@ mengarahkan ke `/home`. Saat access token habis (401), `api_client.dart` menukar
 refresh token lalu mengulang request. Jika refresh gagal → kembali ke login dengan
 pesan "absen tertunda tetap aman".
 
-**Absen sendiri** (`features/attendance/screens/clock_screen.dart`):
+**Absen sendiri** (`features/attendance/presentation/clock_controller.dart` +
+use case `domain/usecases/submit_clock.dart`):
 cek integritas HP → ambil GPS terbaik → cek area (pratinjau) → mood & curhat →
 simpan ke antrean SQLite → kirim bila online → layar hasil.
 
-**Antrean offline** (`attendance_queue.dart` + `sync_service.dart`): absen selalu
+**Antrean offline** (`attendance/data/attendance_queue_local_data_source.dart` +
+use case `domain/usecases/sync_queue.dart`; workmanager di
+`presentation/background_sync.dart`): absen selalu
 disimpan dulu, baru dikirim. Dihapus dari HP hanya setelah server menerima.
 Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
 *Kirim Sekarang*.
