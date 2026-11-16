@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../leave/presentation/leave_labels.dart';
-import '../approval_api.dart';
-import '../approval_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/labels/leave_request_labels.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/approval_entities.dart';
+import '../approval_providers.dart';
 
 /// Tolak Pengajuan (desain "Tahap Berikutnya / Tolak Pengajuan (Atasan)", APPR-04).
 ///
@@ -43,28 +43,21 @@ class _RejectApprovalScreenState extends ConsumerState<RejectApprovalScreen> {
     if (_reasonCtrl.text.trim().isNotEmpty) _reasonCtrl.text.trim(),
   ].join(': ');
 
+  /// Alasan wajib diperiksa oleh use case RejectApproval (APPR-04); daftar &
+  /// detail dimuat ulang otomatis setelah berhasil (ApprovalActions.reject).
   Future<void> _submit() async {
-    if (_reason.isEmpty) {
-      showMessage(context, 'Alasan penolakan wajib diisi.', error: true);
-      return;
-    }
     setState(() => _sending = true);
-    try {
-      await ApprovalApi.decide(
-        widget.id,
-        decision: 'reject',
-        reason: _reason,
-        note: _noteCtrl.text.trim(),
-      );
-      ref.invalidate(approvalsProvider);
-      ref.invalidate(approvalDetailProvider(widget.id));
-      if (!mounted) return;
-      showMessage(context, 'Pengajuan ditolak.');
-      context.pop(true);
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
-    } finally {
-      if (mounted) setState(() => _sending = false);
+    final result = await ref
+        .read(approvalActionsProvider)
+        .reject(widget.id, reason: _reason, note: _noteCtrl.text.trim());
+    if (!mounted) return;
+    setState(() => _sending = false);
+    switch (result) {
+      case Ok():
+        showMessage(context, 'Pengajuan ditolak.');
+        context.pop(true);
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 

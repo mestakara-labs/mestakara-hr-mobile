@@ -1,6 +1,10 @@
-import '../../core/formatters.dart';
-import '../leave/data/leave_mapper.dart';
-import '../leave/domain/leave_entities.dart';
+/// Entity fitur persetujuan atasan (lapisan domain, Dart murni).
+///
+/// Parsing JSON ada di data/approval_mapper.dart; teks tampilan (inisial,
+/// badge Cuti/Izin) ada di presentation/approval_labels.dart.
+library;
+
+import '../../leave/domain/leave_entities.dart';
 
 /// Ringkasan di atas daftar Persetujuan Tim (APPR-01).
 class ApprovalSummary {
@@ -19,15 +23,14 @@ class ApprovalSummary {
   final int approvedThisMonth;
   final int rejectedThisMonth;
   final int teamOnLeaveToday;
+}
 
-  factory ApprovalSummary.fromJson(Map<String, dynamic> j) => ApprovalSummary(
-    pending: j['pending'] ?? 0,
-    pendingLeave: j['pending_leave'] ?? 0,
-    pendingPermit: j['pending_permit'] ?? 0,
-    approvedThisMonth: j['approved_this_month'] ?? 0,
-    rejectedThisMonth: j['rejected_this_month'] ?? 0,
-    teamOnLeaveToday: j['team_on_leave_today'] ?? 0,
-  );
+/// Daftar pengajuan + ringkasannya.
+class ApprovalList {
+  const ApprovalList({required this.summary, required this.items});
+
+  final ApprovalSummary summary;
+  final List<ApprovalItem> items;
 }
 
 /// Kehadiran tim pada satu tanggal, mis. "Kam, 12 · 6/8 hadir".
@@ -44,12 +47,6 @@ class TeamDay {
 
   /// true bila ada anggota lain yang juga tidak hadir.
   bool get isTight => total - present > 1;
-
-  factory TeamDay.fromJson(Map<String, dynamic> j) => TeamDay(
-    date: DateTime.parse(j['date']),
-    present: j['present'] ?? 0,
-    total: j['total'] ?? 0,
-  );
 }
 
 /// Satu pengajuan bawahan yang menunggu / sudah diputuskan atasan.
@@ -84,31 +81,6 @@ class ApprovalItem {
   final int? balanceAfter; // sisa cuti jika disetujui
   final List<TeamDay> teamDays; // ketersediaan tim pada tanggal pengajuan
   final String? teamNote;
-
-  String get initials => Fmt.initials(employeeName);
-
-  /// "Cuti" atau "Izin" (badge di kanan atas kartu).
-  String get kindLabel => request.isLeave ? 'Cuti' : 'Izin';
-
-  factory ApprovalItem.fromJson(Map<String, dynamic> j) {
-    final employee = j['employee'] as Map<String, dynamic>? ?? {};
-    return ApprovalItem(
-      id: j['id'].toString(),
-      employeeName: employee['name'] ?? '',
-      employeePosition: employee['position_name'] ?? '',
-      employeeNik: employee['nik'] ?? '',
-      subUnitName: employee['sub_unit_name'] ?? '',
-      request: leaveRequestFromJson(j['request']),
-      attachmentSize: j['attachment_size'],
-      teamWarning: j['team_warning'],
-      balanceBefore: j['leave_balance_before'],
-      balanceAfter: j['leave_balance_after'],
-      teamDays: (j['team_availability'] as List? ?? [])
-          .map((e) => TeamDay.fromJson(e))
-          .toList(),
-      teamNote: j['team_note'],
-    );
-  }
 }
 
 /// Pilihan cepat alasan penolakan (APPR-04).

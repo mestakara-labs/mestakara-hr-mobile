@@ -5,4 +5,5 @@ library;
 export 'badges.dart';
 export 'buttons.dart';
 export 'cards.dart';
+export 'flow_step.dart';
 export 'layout.dart';

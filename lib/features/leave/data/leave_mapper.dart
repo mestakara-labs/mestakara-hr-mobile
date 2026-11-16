@@ -1,7 +1,8 @@
 import '../../../core/formatters.dart';
 import '../domain/leave_entities.dart';
 
-/// JSON API → entity izin & cuti. Satu-satunya tempat nama kolom API dikenal.
+/// JSON API → entity izin & cuti. Satu-satunya tempat nama kolom API dikenal
+/// (kecuali [LeaveRequest]: lihat lib/shared/data/leave_request_mapper.dart).
 
 LeaveSummary leaveSummaryFromJson(Map<String, dynamic> j) => LeaveSummary(
   year: j['year'] ?? DateTime.now().year,
@@ -13,28 +14,8 @@ LeaveSummary leaveSummaryFromJson(Map<String, dynamic> j) => LeaveSummary(
   minNoticeDays: j['min_notice_days'] ?? 3,
 );
 
-/// Dipakai juga oleh fitur persetujuan (approval_models.dart).
-LeaveRequest leaveRequestFromJson(Map<String, dynamic> j) => LeaveRequest(
-  id: j['id'].toString(),
-  kind: j['kind'] ?? 'permit',
-  type: j['type'] ?? '',
-  startDate: DateTime.parse(j['start_date']),
-  endDate: DateTime.parse(j['end_date'] ?? j['start_date']),
-  allDay: j['all_day'] ?? true,
-  startTime: j['start_time'],
-  endTime: j['end_time'],
-  durationDays: j['duration_days'] ?? 0,
-  durationHours: j['duration_hours'] ?? 0,
-  reason: j['reason'] ?? '',
-  status: j['status'] ?? 'pending',
-  submittedAt: parseDate(j['submitted_at']) ?? DateTime.now(),
-  decidedBy: j['decided_by'],
-  decidedAt: parseDate(j['decided_at']),
-  rejectReason: j['reject_reason'],
-  substituteName: j['substitute_name'],
-  phone: j['phone'],
-  attachmentName: j['attachment_name'],
-);
+// leaveRequestFromJson ada di lib/shared/data/leave_request_mapper.dart
+// karena dipakai bersama fitur persetujuan.
 
 Substitute substituteFromJson(Map<String, dynamic> j) => Substitute(
   id: j['id'].toString(),

@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../../app/providers.dart';
-import '../../leave/presentation/leave_labels.dart';
-import '../../leave/presentation/widgets/leave_widgets.dart';
-import '../approval_api.dart';
-import '../approval_models.dart';
-import '../approval_widgets.dart';
+import '../../../../app/providers.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/labels/leave_request_labels.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/approval_entities.dart';
+import '../approval_providers.dart';
+import '../widgets/approval_widgets.dart';
 
 /// Detail Pengajuan (desain "Tahap Berikutnya / Detail Persetujuan (Atasan)", APPR-03).
 ///
@@ -38,25 +37,23 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
     super.dispose();
   }
 
+  /// Daftar dimuat ulang otomatis setelah berhasil (ApprovalActions.approve).
   Future<void> _approve() async {
     setState(() => _sending = true);
-    try {
-      await ApprovalApi.decide(
-        widget.id,
-        decision: 'approve',
-        note: _noteCtrl.text.trim(),
-      );
-      ref.invalidate(approvalsProvider);
-      if (!mounted) return;
-      showMessage(
-        context,
-        'Disetujui. Diteruskan ke Admin SDM untuk verifikasi.',
-      );
-      context.pop();
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
-    } finally {
-      if (mounted) setState(() => _sending = false);
+    final result = await ref
+        .read(approvalActionsProvider)
+        .approve(widget.id, note: _noteCtrl.text.trim());
+    if (!mounted) return;
+    setState(() => _sending = false);
+    switch (result) {
+      case Ok():
+        showMessage(
+          context,
+          'Disetujui. Diteruskan ke Admin SDM untuk verifikasi.',
+        );
+        context.pop();
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 

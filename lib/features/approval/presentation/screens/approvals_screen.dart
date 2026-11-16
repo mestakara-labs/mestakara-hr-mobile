@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../leave/presentation/leave_labels.dart';
-import '../approval_api.dart';
-import '../approval_models.dart';
-import '../approval_widgets.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/labels/leave_request_labels.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/approval_entities.dart';
+import '../approval_labels.dart';
+import '../approval_providers.dart';
+import '../widgets/approval_widgets.dart';
 
 /// Persetujuan Tim (desain "Tahap Berikutnya / Persetujuan Tim (Atasan)", APPR-01).
 ///
@@ -56,17 +57,17 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       ),
     );
     if (ok != true) return;
-    try {
-      await ApprovalApi.decide(item.id, decision: 'approve');
-      if (mounted) {
+    // Daftar dimuat ulang otomatis setelah berhasil (ApprovalActions.approve).
+    final result = await ref.read(approvalActionsProvider).approve(item.id);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
         showMessage(
           context,
           'Disetujui. Diteruskan ke Admin SDM untuk verifikasi.',
         );
-      }
-      _reload();
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 

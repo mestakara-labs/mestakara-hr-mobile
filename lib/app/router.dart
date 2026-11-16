@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/platform/device_integrity.dart';
-import '../features/approval/screens/approval_detail_screen.dart';
-import '../features/approval/screens/approvals_screen.dart';
-import '../features/approval/screens/reject_approval_screen.dart';
+import '../features/approval/presentation/screens/approval_detail_screen.dart';
+import '../features/approval/presentation/screens/approvals_screen.dart';
+import '../features/approval/presentation/screens/reject_approval_screen.dart';
 import '../features/attendance/screens/blocked_screen.dart';
 import '../features/attendance/screens/clock_result_screen.dart';
 import '../features/attendance/screens/clock_screen.dart';
