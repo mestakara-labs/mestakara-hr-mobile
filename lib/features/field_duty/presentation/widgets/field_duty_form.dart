@@ -1,65 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/theme.dart';
-
-/// Isian keterangan dinas luar (DL-03).
-///
-/// Wajib: tujuan/lokasi kegiatan, agenda, estimasi selesai.
-/// Opsional: instansi/pihak ditemui, nomor surat tugas, lampiran surat tugas.
-class FieldDutyController extends ChangeNotifier {
-  final destination = TextEditingController();
-  final agenda = TextEditingController();
-  final party = TextEditingController();
-  final letterNumber = TextEditingController();
-  TimeOfDay? estimatedEnd;
-  String? attachmentPath;
-  String? attachmentName;
-
-  FieldDutyController() {
-    for (final c in [destination, agenda, party, letterNumber]) {
-      c.addListener(notifyListeners);
-    }
-  }
-
-  /// true jika semua isian wajib sudah diisi.
-  bool get isComplete =>
-      destination.text.trim().isNotEmpty &&
-      agenda.text.trim().isNotEmpty &&
-      estimatedEnd != null;
-
-  void setEstimatedEnd(TimeOfDay value) {
-    estimatedEnd = value;
-    notifyListeners();
-  }
-
-  void setAttachment(String path, String name) {
-    attachmentPath = path;
-    attachmentName = name;
-    notifyListeners();
-  }
-
-  /// Bagian `field_duty` pada payload absen.
-  /// TODO(lampiran): unggah file lampiran setelah endpoint upload tersedia;
-  /// sementara yang dikirim hanya nama file.
-  Map<String, dynamic> toPayload() => {
-    'destination': destination.text.trim(),
-    'agenda': agenda.text.trim(),
-    'party': party.text.trim().isEmpty ? null : party.text.trim(),
-    'estimated_end':
-        '${estimatedEnd!.hour.toString().padLeft(2, '0')}:${estimatedEnd!.minute.toString().padLeft(2, '0')}',
-    'letter_number': letterNumber.text.trim().isEmpty ? null : letterNumber.text.trim(),
-    'attachment_name': attachmentName,
-  };
-
-  @override
-  void dispose() {
-    for (final c in [destination, agenda, party, letterNumber]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-}
+import '../../../../app/theme.dart';
+import '../field_duty_controller.dart';
 
 /// Kartu "Keterangan Dinas Luar" (desain "Absen Masuk – Dinas Luar").
 class FieldDutyForm extends StatelessWidget {
