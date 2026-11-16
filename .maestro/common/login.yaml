@@ -1,0 +1,20 @@
+# Subflow: buka aplikasi bersih lalu login akun mock (lib/mock/mock_db.dart).
+# Dipanggil dengan:  - runFlow: { file: common/login.yaml, env: { USERNAME: siti.rahma } }
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Masuk ke Akun Anda"
+    timeout: 20000
+- tapOn: "Masukkan pengenal akun"
+- inputText: ${USERNAME}
+- tapOn: "Masukkan kata sandi"
+- inputText: "123456"
+- hideKeyboard
+- tapOn: "Masuk"
+- extendedWaitUntil:
+    visible: "Beranda.*" # label tab bawah (aksesibilitas menambah "Tab x of y")
+    timeout: 15000

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Patrol: dibuat otomatis oleh 'patrol test'
+patrol_test/test_bundle.dart

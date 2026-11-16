@@ -1,0 +1,20 @@
+# Regresi: buka tab Upah dan slip upah terbaru.
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, payroll]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: siti.rahma
+- extendedWaitUntil: # Beranda selesai dimuat
+    visible: "Absen Masuk"
+    timeout: 15000
+- tapOn: "Upah\nTab 4 dari 5" # tombol tab bawah (label aksesibilitas)
+- extendedWaitUntil: # data dimuat dari API
+    # teks kartu tergabung dalam satu label aksesibilitas multi-baris
+    visible: '[\s\S]*Riwayat Slip Upah[\s\S]*'
+    timeout: 10000
+- tapOn: "Lihat Slip Upah"
+- extendedWaitUntil:
+    visible: ".*Oktober 2026.*"
+    timeout: 10000

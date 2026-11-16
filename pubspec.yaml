@@ -40,6 +40,15 @@ dev_dependencies:
   flutter_native_splash: ^2.4.8
   patrol: ^4.11.0
   patrol_mcp: ^0.2.2
+  mocktail: ^1.0.5
+
+# Tes end-to-end Patrol (folder patrol_test/). Jalankan:
+#   patrol test --dart-define-from-file=env/dev.json
+patrol:
+  app_name: Absensi Mestakara
+  test_directory: patrol_test
+  android:
+    package_name: id.co.ptpn.mestakara.mestakara_hr_mobile
 
 flutter:
   uses-material-design: true

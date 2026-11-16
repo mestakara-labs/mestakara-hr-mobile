@@ -1,0 +1,22 @@
+# Regresi: absen masuk di lokasi kerja (GPS palsu dari env/dev.json).
+# Catatan: di hari libur (Sab/Min) tombol absen bisa berbeda.
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, attendance]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: siti.rahma
+- tapOn: "Absen Masuk"
+- extendedWaitUntil:
+    visible: "Kebun Blok A.*"
+    timeout: 15000
+- tapOn: ".*Senang" # mood (aksesibilitas: emoji + teks)
+- scrollUntilVisible:
+    element: "Absen Masuk Sekarang"
+    direction: DOWN
+- tapOn: "Absen Masuk Sekarang"
+- extendedWaitUntil:
+    visible: "Absen Masuk (Berhasil|Tersimpan)"
+    timeout: 15000
+- tapOn: "Kembali ke Beranda"

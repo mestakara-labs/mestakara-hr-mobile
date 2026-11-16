@@ -1,0 +1,20 @@
+# Regresi: keluar dari akun kembali ke layar login.
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, auth]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: siti.rahma
+- extendedWaitUntil: # Beranda selesai dimuat
+    visible: "Absen Masuk"
+    timeout: 15000
+- tapOn: "Profil\nTab 5 dari 5" # tombol tab bawah (label aksesibilitas)
+- scrollUntilVisible:
+    element: "Keluar.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Keluar.*"
+- extendedWaitUntil:
+    visible: "Masuk ke Akun Anda"
+    timeout: 10000

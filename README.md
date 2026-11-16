@@ -160,7 +160,23 @@ Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
 - Durasi cuti dihitung Senin–Jumat, belum dari jadwal shift.
 - Saat offline, hanya halaman pertama daftar bawahan per filter yang tersimpan di HP.
 
-## 7. Catatan build Android (mesin pengembang)
+## 7. Pengujian
+
+| Jenis | Lokasi | Jalankan |
+|---|---|---|
+| Unit & widget | `test/` (struktur mengikuti `lib/`, mock pakai `mocktail`) | `flutter test` |
+| End-to-end Patrol (Dart) | `patrol_test/` | `patrol test -d emulator-5554 --dart-define-from-file=env/dev.json` |
+| Regresi Maestro (YAML, kotak hitam) | `.maestro/` | `maestro test .maestro/` |
+| Aturan import antar-lapisan | `tool/check_imports.dart` | `dart run tool/check_imports.dart` |
+
+- Maestro & Patrol butuh emulator yang menyala dan `adb` di PATH
+  (`%LOCALAPPDATA%\Android\Sdk\platform-tools`).
+- Maestro memakai APK yang sudah terpasang:
+  `flutter build apk --debug --dart-define-from-file=env/dev.json` lalu `adb install -r ...`.
+  `patrol test` menghapus aplikasi setelah selesai, jadi pasang ulang sebelum Maestro.
+- Server MCP `maestro` dan `patrol` terdaftar di `.mcp.json` untuk Claude Code.
+
+## 8. Catatan build Android (mesin pengembang)
 
 - `android/build.gradle.kts` memaksa compileSdk 37 versi `android-37.0` karena SDK 37 di
   mesin ini terpasang dengan nama itu. Hapus blok tersebut bila SDK sudah terpasang sebagai `android-37`.

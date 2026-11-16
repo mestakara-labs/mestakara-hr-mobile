@@ -1,0 +1,29 @@
+# Regresi: atasan menyetujui pengajuan tim pertama (data mock awal: 3 menunggu).
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, approval]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: dewi.lestari
+- extendedWaitUntil: # Beranda selesai dimuat
+    visible: "Absen Masuk"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Persetujuan"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Persetujuan"
+- extendedWaitUntil:
+    visible: "Menunggu · 3"
+    timeout: 10000
+- tapOn:
+    text: "Setujui"
+    index: 0
+- assertVisible: "Setujui pengajuan?"
+- tapOn:
+    text: "Setujui"
+    rightOf: "Batal"
+- extendedWaitUntil:
+    visible: "Menunggu · 2"
+    timeout: 10000

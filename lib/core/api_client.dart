@@ -1,9 +1,19 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/env.dart';
 import '../mock/mock_server.dart';
 import 'platform/device_identity.dart';
 import 'token_storage.dart';
+
+/// Dio ber-token untuk data source fitur (lapisan data).
+///
+///   final leaveRemoteDataSourceProvider = Provider(
+///     (ref) => LeaveRemoteDataSource(ref.watch(dioProvider)),
+///   );
+///
+/// Di tes, ganti dengan `dioProvider.overrideWithValue(...)`.
+final dioProvider = Provider<Dio>((ref) => Api.dio);
 
 /// Satu-satunya pintu aplikasi ke backend.
 ///

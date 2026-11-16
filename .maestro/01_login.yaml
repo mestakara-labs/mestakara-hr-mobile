@@ -1,0 +1,9 @@
+# Regresi: login akun mock sampai Beranda.
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: siti.rahma
+- assertVisible: "Absen Masuk"
