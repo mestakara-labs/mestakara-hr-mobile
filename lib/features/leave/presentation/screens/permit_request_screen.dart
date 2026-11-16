@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../auth/session.dart';
-import '../leave_api.dart';
-import '../leave_models.dart';
-import '../leave_widgets.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../auth/session.dart';
+import '../../domain/leave_entities.dart';
+import '../../domain/usecases/submit_leave_request.dart';
+import '../leave_providers.dart';
+import '../widgets/leave_widgets.dart';
 
 /// Form Pengajuan Izin (desain "Tahap Berikutnya / Pengajuan Izin", LEAVE-03).
 ///
@@ -47,39 +48,15 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
   }
 
   int get _days => countWorkDays(_start, _end);
-  int get _hours {
-    final minutes =
-        (_endTime.hour * 60 + _endTime.minute) -
-        (_startTime.hour * 60 + _startTime.minute);
-    return (minutes / 60).ceil();
-  }
+  int get _hours => permitHours(_hhmm(_startTime), _hhmm(_endTime));
 
-  /// Surat dokter wajib untuk izin sakit lebih dari 1 hari.
-  bool get _needsDoctorLetter => _type == 'Sakit' && _allDay && _days > 1;
-
-  /// Pesan kesalahan form, atau null bila sudah lengkap.
-  String? _validate() {
-    if (_end.isBefore(_start)) {
-      return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
-    }
-    if (!_allDay && _hours <= 0) return 'Jam selesai harus setelah jam mulai.';
-    if (_reasonCtrl.text.trim().isEmpty) return 'Keterangan wajib diisi.';
-    if (_needsDoctorLetter && _attachment == null) {
-      return 'Izin sakit lebih dari 1 hari wajib melampirkan surat keterangan dokter.';
-    }
-    return null;
-  }
+  bool get _needsDoctorLetter =>
+      needsDoctorLetter(_type, allDay: _allDay, days: _days);
 
   Future<void> _submit() async {
-    final error = _validate();
-    if (error != null) {
-      showMessage(context, error, error: true);
-      return;
-    }
-
     setState(() => _sending = true);
-    try {
-      await LeaveApi.submit(
+    final result = await ref.read(leaveActionsProvider).submit(
+      LeaveSubmission(
         kind: 'permit',
         type: _type,
         startDate: _start,
@@ -90,14 +67,16 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
         reason: _reasonCtrl.text.trim(),
         attachmentBytes: await _attachment?.readAsBytes(),
         attachmentName: _attachment?.name,
-      );
-      if (!mounted) return;
-      showMessage(context, 'Pengajuan izin terkirim ke atasan.');
-      context.pop();
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
-    } finally {
-      if (mounted) setState(() => _sending = false);
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    switch (result) {
+      case Ok():
+        showMessage(context, 'Pengajuan izin terkirim ke atasan.');
+        context.pop();
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 

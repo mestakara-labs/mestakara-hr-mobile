@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/api_client.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../leave/presentation/leave_labels.dart';
 import '../approval_api.dart';
 import '../approval_models.dart';
 import '../approval_widgets.dart';

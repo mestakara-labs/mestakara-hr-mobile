@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../core/api_client.dart';
+import '../../core/domain/failure.dart';
 import 'buttons.dart';
 
 /// Kerangka halaman turunan: tombol kembali + judul di tengah.
@@ -269,7 +270,11 @@ class AsyncView<T> extends StatelessWidget {
         padding: EdgeInsets.all(40),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: onRetry),
+      error: (e, _) => ErrorView(
+        // Fitur yang sudah direfactor melempar Failure (lihat Result.valueOrThrow).
+        message: e is Failure ? e.message : ApiException.from(e).message,
+        onRetry: onRetry,
+      ),
     );
   }
 }

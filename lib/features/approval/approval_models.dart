@@ -1,5 +1,6 @@
 import '../../core/formatters.dart';
-import '../leave/leave_models.dart';
+import '../leave/data/leave_mapper.dart';
+import '../leave/domain/leave_entities.dart';
 
 /// Ringkasan di atas daftar Persetujuan Tim (APPR-01).
 class ApprovalSummary {
@@ -97,7 +98,7 @@ class ApprovalItem {
       employeePosition: employee['position_name'] ?? '',
       employeeNik: employee['nik'] ?? '',
       subUnitName: employee['sub_unit_name'] ?? '',
-      request: LeaveRequest.fromJson(j['request']),
+      request: leaveRequestFromJson(j['request']),
       attachmentSize: j['attachment_size'],
       teamWarning: j['team_warning'],
       balanceBefore: j['leave_balance_before'],

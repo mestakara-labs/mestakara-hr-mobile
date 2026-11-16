@@ -39,6 +39,11 @@ final class ServerFailure extends Failure {
   final Object? data;
 }
 
+/// Isian tidak lolos aturan bisnis sebelum dikirim (dibuat oleh use case).
+final class ValidationFailure extends Failure {
+  const ValidationFailure(super.message);
+}
+
 /// Kesalahan yang tidak terduga (bug, data rusak). Detailnya dicatat di log.
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure([super.message = 'Terjadi kesalahan. Coba lagi.']);

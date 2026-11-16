@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../leave_api.dart';
-import '../leave_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/leave_entities.dart';
+import '../leave_labels.dart';
+import '../leave_providers.dart';
 
 /// Halaman Izin & Cuti (desain "Tahap Berikutnya / Izin & Cuti", LEAVE-01).
 ///
@@ -30,11 +31,9 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
     ref.invalidate(leaveRequestsProvider);
   }
 
-  /// Buka form lalu muat ulang data setelah kembali.
-  Future<void> _openForm(String route) async {
-    await context.push(route);
-    _reload();
-  }
+  /// Buka form. Data dimuat ulang otomatis setelah pengajuan terkirim
+  /// (LeaveActions.submit).
+  void _openForm(String route) => context.push(route);
 
   Future<void> _confirmCancel(LeaveRequest r) async {
     final ok = await showDialog<bool>(
@@ -55,12 +54,13 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
       ),
     );
     if (ok != true) return;
-    try {
-      await LeaveApi.cancel(r.id);
-      if (mounted) showMessage(context, 'Pengajuan dibatalkan.');
-      _reload();
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
+    final result = await ref.read(leaveActionsProvider).cancel(r.id);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        showMessage(context, 'Pengajuan dibatalkan.');
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 

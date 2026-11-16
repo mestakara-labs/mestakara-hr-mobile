@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../auth/session.dart';
-import '../leave_api.dart';
-import '../leave_models.dart';
-import '../leave_widgets.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../auth/session.dart';
+import '../../domain/leave_entities.dart';
+import '../../domain/usecases/submit_leave_request.dart';
+import '../leave_providers.dart';
+import '../widgets/leave_widgets.dart';
 
 /// Form Pengajuan Cuti (desain "Tahap Berikutnya / Pengajuan Cuti", LEAVE-02).
 ///
@@ -49,41 +50,20 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
   int get _days => countWorkDays(_start, _end);
 
   /// Peringatan untuk pengguna (tidak memblokir pengiriman).
-  List<String> _warnings(LeaveSummary? s) {
-    if (s == null) return [];
-    return [
-      if (_start.difference(_today()).inDays < s.minNoticeDays)
-        'Pengajuan kurang dari H-${s.minNoticeDays} sebelum tanggal mulai.',
-      if (_type == 'Cuti Tahunan' && _days > s.annualRemaining)
-        'Durasi $_days hari melebihi sisa cuti tahunan (${s.annualRemaining} hari).',
-    ];
-  }
+  List<String> _warnings(LeaveSummary? s) => s == null
+      ? const []
+      : leaveWarnings(
+          summary: s,
+          type: _type,
+          start: _start,
+          end: _end,
+          today: _today(),
+        );
 
   Future<void> _submit() async {
-    if (_end.isBefore(_start)) {
-      showMessage(
-        context,
-        'Tanggal selesai tidak boleh sebelum tanggal mulai.',
-        error: true,
-      );
-      return;
-    }
-    if (_days == 0) {
-      showMessage(
-        context,
-        'Rentang tanggal tidak berisi hari kerja.',
-        error: true,
-      );
-      return;
-    }
-    if (_reasonCtrl.text.trim().isEmpty) {
-      showMessage(context, 'Alasan cuti wajib diisi.', error: true);
-      return;
-    }
-
     setState(() => _sending = true);
-    try {
-      await LeaveApi.submit(
+    final result = await ref.read(leaveActionsProvider).submit(
+      LeaveSubmission(
         kind: 'leave',
         type: _type,
         startDate: _start,
@@ -94,14 +74,16 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
         phone: _phoneCtrl.text.trim(),
         attachmentBytes: await _attachment?.readAsBytes(),
         attachmentName: _attachment?.name,
-      );
-      if (!mounted) return;
-      showMessage(context, 'Pengajuan cuti terkirim ke atasan.');
-      context.pop();
-    } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
-    } finally {
-      if (mounted) setState(() => _sending = false);
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    switch (result) {
+      case Ok():
+        showMessage(context, 'Pengajuan cuti terkirim ke atasan.');
+        context.pop();
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
     }
   }
 
