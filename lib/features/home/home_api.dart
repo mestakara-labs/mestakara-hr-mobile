@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/local_db.dart';
-import '../notifications/local_notifications.dart';
 import '../schedule/data/schedule_repository_impl.dart';
 
 /// Shift hari ini.
@@ -197,5 +197,5 @@ final shiftRemindersProvider = FutureProvider.autoDispose<void>((ref) async {
   final now = DateTime.now();
   final range = (await ref.watch(scheduleRepositoryProvider).range(now, now.add(const Duration(days: 14))))
       .valueOrThrow;
-  await LocalNotifications.scheduleShiftReminders(range.days);
+  await ref.read(reminderSchedulerProvider).scheduleShiftReminders(range.days);
 });

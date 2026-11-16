@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../notifications/local_notifications.dart';
+import '../../../app/providers.dart';
 import '../data/schedule_repository_impl.dart';
 import '../domain/schedule_entities.dart';
 
@@ -24,6 +24,6 @@ final monthScheduleProvider = FutureProvider.family<ScheduleRange, String>((ref,
       .valueOrThrow;
 
   // Jadwalkan ulang pengingat absen dari jadwal terbaru (NOTIF-01).
-  await LocalNotifications.scheduleShiftReminders(result.days);
+  await ref.read(reminderSchedulerProvider).scheduleShiftReminders(result.days);
   return result;
 });

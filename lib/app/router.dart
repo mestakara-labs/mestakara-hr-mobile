@@ -19,7 +19,7 @@ import '../features/home/home_screen.dart';
 import '../features/leave/presentation/screens/leave_request_screen.dart';
 import '../features/leave/presentation/screens/leave_screen.dart';
 import '../features/leave/presentation/screens/permit_request_screen.dart';
-import '../features/notifications/notifications_screen.dart';
+import '../features/notifications/presentation/screens/notifications_screen.dart';
 import '../features/organization/screens/assignment_history_screen.dart';
 import '../features/organization/screens/work_group_screen.dart';
 import '../features/overtime/screens/overtime_screen.dart';
