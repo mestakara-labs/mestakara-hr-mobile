@@ -1,4 +1,4 @@
-import '../features/schedule/domain/schedule_entities.dart';
+import '../../features/schedule/domain/schedule_entities.dart';
 
 /// Teks tampilan untuk [ScheduleDay].
 ///

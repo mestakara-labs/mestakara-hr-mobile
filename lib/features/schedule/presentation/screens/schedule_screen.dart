@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/formatters.dart';
-import '../../../../shared/schedule_labels.dart';
+import '../../../../shared/labels/schedule_labels.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/schedule_entities.dart';
 import '../schedule_providers.dart';

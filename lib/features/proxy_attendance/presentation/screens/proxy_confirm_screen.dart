@@ -10,7 +10,7 @@ import '../../../../core/connectivity.dart';
 import '../../../../core/domain/result.dart';
 import '../../../../core/formatters.dart';
 import '../../../../core/platform/device_integrity.dart';
-import '../../../../shared/schedule_labels.dart';
+import '../../../../shared/labels/schedule_labels.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../locations/domain/location_entities.dart';
 import '../../../schedule/domain/schedule_entities.dart';
