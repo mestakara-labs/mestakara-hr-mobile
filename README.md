@@ -197,6 +197,8 @@ Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
 | Tambah halaman | buat layar di `features/<fitur>/presentation/screens/`, lalu tambah `GoRoute` di `lib/app/router.dart` |
 | Tambah menu di Beranda | aturan tampil: `homeServices()` di `lib/features/home/domain/usecases/service_menu.dart`; teks, ikon, warna, tujuan: `HomeServiceLabels` di `lib/features/home/presentation/home_labels.dart` |
 | Ubah tab menu bawah | `_tabsFor()` di `lib/app/main_shell.dart` |
+| Tampilkan toast (pesan singkat) | `showMessage(context, '...')` (sukses), `error: true` (gagal), atau `showToast(..., type: ToastType.info/warning)`; tampilan sama dengan toast web (`lib/shared/widgets/toast.dart`) |
+| Tampilkan dialog / pop-up | `showConfirmDialog` (konfirmasi, `destructive: true` untuk aksi berbahaya), `showInfoDialog`, atau `AppDialog` + `showAppDialog` untuk isi khusus (`lib/shared/widgets/dialogs.dart`, mengikuti Alert Dialog design system). Jangan pakai `AlertDialog`/`SnackBar` Material langsung |
 | Tambah field dari API | entity `domain/<fitur>_entities.dart` + `data/<fitur>_mapper.dart` + mockup `mock_<fitur>.dart` |
 | Ubah aturan cek area | `checkArea()` di `features/locations/domain/usecases/check_area.dart` |
 | Tambah kolom SQLite | `lib/core/local_db.dart` (naikkan `_version`, tulis `_onUpgrade`) |

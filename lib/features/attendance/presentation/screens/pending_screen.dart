@@ -29,6 +29,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
     showMessage(
       context,
       results.isEmpty ? 'Belum terkirim. Periksa sinyal lalu coba lagi.' : '$sent absen terkirim.',
+      type: results.isEmpty ? ToastType.warning : ToastType.success,
     );
   }
 

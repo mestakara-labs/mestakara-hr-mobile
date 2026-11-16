@@ -37,26 +37,15 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   }
 
   Future<void> _approve(ApprovalItem item) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Setujui pengajuan?'),
-        content: Text(
-          '${item.employeeName}\n${item.request.title}\n${item.request.periodLabel}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => ctx.pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => ctx.pop(true),
-            child: const Text('Setujui'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      icon: Icons.task_alt_rounded,
+      tone: DialogTone.success,
+      title: 'Setujui pengajuan?',
+      message: '${item.employeeName}\n${item.request.title}\n${item.request.periodLabel}',
+      confirmLabel: 'Setujui',
     );
-    if (ok != true) return;
+    if (!ok) return;
     // Daftar dimuat ulang otomatis setelah berhasil (ApprovalActions.approve).
     final result = await ref.read(approvalActionsProvider).approve(item.id);
     if (!mounted) return;

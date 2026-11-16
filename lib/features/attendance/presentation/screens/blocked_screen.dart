@@ -57,6 +57,7 @@ class BlockedScreen extends ConsumerWidget {
           onPressed: () => showMessage(
             context,
             'Silakan hubungi Admin SDM di kantor kebun untuk koreksi absen.',
+            type: ToastType.info,
           ),
         ),
       ],

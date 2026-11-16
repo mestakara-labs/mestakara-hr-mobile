@@ -123,22 +123,19 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
     final unsent = await ref.read(sessionProvider.notifier).logout();
     if (unsent > 0 && context.mounted) {
-      await showDialog<void>(context: context, builder: (_) => _LogoutRefusedDialog(unsent: unsent));
+      await showAppDialog<void>(context, builder: (_) => _LogoutRefusedDialog(unsent: unsent));
     }
     // Jika berhasil, router otomatis pindah ke layar login.
   }
 
   void _showHelp(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Bantuan'),
-        content: const Text(
+    showInfoDialog(
+      context,
+      icon: Icons.help_outline_rounded,
+      title: 'Bantuan',
+      message:
           'Satu akun hanya untuk satu HP. Untuk pindah HP, lupa kata sandi, '
           'atau data yang tidak sesuai, hubungi Admin SDM di kantor kebun.',
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
-      ),
     );
   }
 }
@@ -280,40 +277,27 @@ class _LogoutRefusedDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const IconTile(
-              icon: Icons.cloud_upload_outlined,
-              color: AppColors.orange,
-              background: AppColors.orangeSoft,
-              size: 56,
-            ),
-            const SizedBox(height: 14),
-            Text('Belum bisa keluar', style: AppText.custom(18, FontWeight.w700)),
-            const SizedBox(height: 8),
-            Text(
-              'Masih ada $unsent absen yang belum terkirim. Jika keluar sekarang, '
-              'absen bisa hilang. Sambungkan HP ke internet dan tunggu sampai semua terkirim.',
-              textAlign: TextAlign.center,
-              style: AppText.small,
-            ),
-            const SizedBox(height: 20),
-            AppButton(
-              label: 'Lihat Absen Tertunda',
-              onPressed: () {
-                Navigator.pop(context);
-                context.push('/pending');
-              },
-            ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup')),
-          ],
+    return AppDialog(
+      icon: Icons.cloud_upload_outlined,
+      tone: DialogTone.warning,
+      title: 'Belum bisa keluar',
+      message:
+          'Masih ada $unsent absen yang belum terkirim. Jika keluar sekarang, '
+          'absen bisa hilang. Sambungkan HP ke internet dan tunggu sampai semua terkirim.',
+      actions: [
+        DialogAction(
+          'Lihat Absen Tertunda',
+          onPressed: () {
+            Navigator.pop(context);
+            context.push('/pending');
+          },
         ),
-      ),
+        DialogAction(
+          'Tutup',
+          kind: DialogButtonKind.outline,
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
     );
   }
 }

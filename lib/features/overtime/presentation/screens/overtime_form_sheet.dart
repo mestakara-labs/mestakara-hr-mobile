@@ -13,8 +13,7 @@ Future<bool?> showOvertimeForm(BuildContext context, {required String rulesNote}
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    // Warna, sudut & latar gelap mengikuti bottomSheetTheme (lib/app/theme.dart).
     builder: (_) => _OvertimeForm(rulesNote: rulesNote),
   );
 }

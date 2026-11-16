@@ -36,24 +36,17 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
   void _openForm(String route) => context.push(route);
 
   Future<void> _confirmCancel(LeaveRequest r) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan pengajuan?'),
-        content: Text('${r.title}\n${r.periodLabel}'),
-        actions: [
-          TextButton(
-            onPressed: () => ctx.pop(false),
-            child: const Text('Tidak'),
-          ),
-          TextButton(
-            onPressed: () => ctx.pop(true),
-            child: const Text('Batalkan'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      icon: Icons.event_busy_outlined,
+      tone: DialogTone.danger,
+      title: 'Batalkan pengajuan?',
+      message: '${r.title}\n${r.periodLabel}',
+      confirmLabel: 'Batalkan',
+      cancelLabel: 'Tidak',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     final result = await ref.read(leaveActionsProvider).cancel(r.id);
     if (!mounted) return;
     switch (result) {

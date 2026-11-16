@@ -20,7 +20,7 @@ class PayslipDetailScreen extends ConsumerWidget {
   /// TODO(PAY-04): unduh PDF dari `slip.pdfUrl` ke folder privat aplikasi
   /// (path_provider + open_filex) setelah endpoint PDF tersedia.
   void _downloadPdf(BuildContext context) {
-    showMessage(context, 'Unduh slip PDF menunggu endpoint dari server.');
+    showMessage(context, 'Unduh slip PDF menunggu endpoint dari server.', type: ToastType.info);
   }
 
   @override

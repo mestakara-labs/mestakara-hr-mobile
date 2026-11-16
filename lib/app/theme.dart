@@ -42,6 +42,39 @@ class AppColors {
   static const blueSoft = Color(0xFFDCEFFA);
   static const indigo = Color(0xFF363A96);
   static const indigoSoft = Color(0xFFE8E9F6);
+
+  // Teks status (design system: status/*-text), dipakai toast & dialog
+  // di atas latar status yang lembut (*Soft).
+  static const successText = Color(0xFF116E33);
+  static const warningText = Color(0xFFB0570C);
+  static const dangerText = Color(0xFFA82626);
+  static const info = Color(0xFF2B7DAE);
+  static const infoSoft = Color(0xFFDCEFFA);
+  static const infoText = Color(0xFF222562);
+
+  /// Garis kartu & input (design system: border/default).
+  static const borderDefault = Color(0xFFDEDAD0);
+
+  /// Garis tombol outline (design system: border/strong).
+  static const borderButton = Color(0xFFC5C0B4);
+
+  /// Latar gelap di balik dialog & bottom sheet (bg/inverse 50%).
+  static const scrim = Color(0x800F2820);
+}
+
+/// Bayangan design system (DESIGN.md §4), bernuansa hijau gelap #0F2921.
+class AppShadows {
+  /// Elevation/2: toast, dropdown.
+  static const elevation2 = [
+    BoxShadow(color: Color(0x140F2921), offset: Offset(0, 4), blurRadius: 12),
+    BoxShadow(color: Color(0x0A0F2921), offset: Offset(0, 2), blurRadius: 4),
+  ];
+
+  /// Elevation/3: dialog, bottom sheet.
+  static const elevation3 = [
+    BoxShadow(color: Color(0x1F0F2921), offset: Offset(0, 12), blurRadius: 32),
+    BoxShadow(color: Color(0x0F0F2921), offset: Offset(0, 4), blurRadius: 8),
+  ];
 }
 
 /// Gaya teks. Font: Plus Jakarta Sans (isi) dan Fraunces (angka besar).
@@ -147,6 +180,32 @@ ThemeData buildAppTheme() {
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Dialog bawaan Material (kalender, jam) mengikuti design system:
+    // radius xl 24, latar putih, latar belakang gelap bg/inverse 50%.
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titleTextStyle: AppText.custom(18, FontWeight.w600, AppColors.text),
+      contentTextStyle: AppText.custom(14, FontWeight.w400, AppColors.textMuted),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    // Bottom sheet: radius xl 24 di sudut atas (design system: Sheet).
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      modalBarrierColor: AppColors.scrim,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    ),
   );
 }
 
