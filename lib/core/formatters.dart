@@ -50,14 +50,6 @@ class Fmt {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     return parts.take(2).map((p) => p[0].toUpperCase()).join();
   }
-
-  /// "Selamat pagi/siang/sore/malam" sesuai jam.
-  static String greeting(DateTime t) {
-    if (t.hour < 11) return 'Selamat pagi,';
-    if (t.hour < 15) return 'Selamat siang,';
-    if (t.hour < 19) return 'Selamat sore,';
-    return 'Selamat malam,';
-  }
 }
 
 /// Membaca DateTime dari string API (boleh null).
