@@ -4,22 +4,26 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../schedule/schedule_models.dart';
+import '../../schedule/domain/schedule_entities.dart';
+import '../domain/attendance_reminders.dart';
+import '../domain/notifications_entities.dart';
+import '../domain/reminder_scheduler.dart';
 
 /// Notifikasi lokal: pengingat absen masuk & pulang (NOTIF-01).
 ///
-/// - Pengingat masuk  : saat jendela absen masuk dibuka (mis. 07.30).
-/// - Pengingat pulang : saat shift selesai (mis. 16.00).
-/// Dijadwalkan ulang setiap jadwal shift dimuat (lihat schedule_api.dart).
+/// Kapan pengingat berbunyi ditentukan oleh planAttendanceReminders
+/// (domain/attendance_reminders.dart); file ini hanya menyusun teks dan
+/// menyerahkannya ke plugin. Dijadwalkan ulang setiap jadwal shift dimuat
+/// (lewat [ReminderScheduler], lihat schedule_providers.dart dan home_api.dart).
+///
+/// API statis dipertahankan karena [init] dipanggil dari main.dart sebelum
+/// ProviderScope ada.
 ///
 /// TODO(push): notifikasi push dari server (NOTIF-02/03/04) memakai
 /// firebase_messaging setelah google-services.json tersedia.
 class LocalNotifications {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
-
-  /// Berapa hari ke depan pengingat dijadwalkan.
-  static const _daysAhead = 7;
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -59,28 +63,25 @@ class LocalNotifications {
     if (!_ready) return;
     await _plugin.cancelAll();
 
-    final now = DateTime.now();
-    final limit = now.add(const Duration(days: _daysAhead));
     var id = 0;
-    for (final day in days.where((d) => !d.isOff)) {
-      final clockIn = day.at(day.checkinOpen);
-      final clockOut = day.at(day.endTime);
-      if (clockIn != null && clockIn.isAfter(now) && clockIn.isBefore(limit)) {
-        await _schedule(
-          id++,
-          clockIn,
-          'Pengingat absen masuk',
-          'Shift ${day.shiftName} mulai ${ScheduleDay.dot(day.startTime)}. '
-              'Jendela absen masuk dibuka ${ScheduleDay.dot(day.checkinOpen)}.',
-        );
-      }
-      if (clockOut != null && clockOut.isAfter(now) && clockOut.isBefore(limit)) {
-        await _schedule(
-          id++,
-          clockOut,
-          'Pengingat absen pulang',
-          'Shift selesai. Absen pulang sebelum ${ScheduleDay.dot(day.checkoutClose)} WIB.',
-        );
+    for (final r in planAttendanceReminders(days, now: DateTime.now())) {
+      final day = r.day;
+      switch (r.kind) {
+        case AttendanceReminderKind.clockIn:
+          await _schedule(
+            id++,
+            r.at,
+            'Pengingat absen masuk',
+            'Shift ${day.shiftName} mulai ${_dot(day.startTime)}. '
+                'Jendela absen masuk dibuka ${_dot(day.checkinOpen)}.',
+          );
+        case AttendanceReminderKind.clockOut:
+          await _schedule(
+            id++,
+            r.at,
+            'Pengingat absen pulang',
+            'Shift selesai. Absen pulang sebelum ${_dot(day.checkoutClose)} WIB.',
+          );
       }
     }
   }
@@ -97,3 +98,15 @@ class LocalNotifications {
     );
   }
 }
+
+/// [ReminderScheduler] untuk fitur lain; meneruskan ke [LocalNotifications].
+class LocalReminderScheduler implements ReminderScheduler {
+  const LocalReminderScheduler();
+
+  @override
+  Future<void> scheduleShiftReminders(List<ScheduleDay> days) =>
+      LocalNotifications.scheduleShiftReminders(days);
+}
+
+/// "08:00" → "08.00" (gaya penulisan jam Indonesia); null → "--:--".
+String _dot(String? hhmm) => (hhmm ?? '--:--').replaceAll(':', '.');

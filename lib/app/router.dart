@@ -19,7 +19,7 @@ import '../features/home/home_screen.dart';
 import '../features/leave/presentation/screens/leave_request_screen.dart';
 import '../features/leave/presentation/screens/leave_screen.dart';
 import '../features/leave/presentation/screens/permit_request_screen.dart';
-import '../features/notifications/notifications_screen.dart';
+import '../features/notifications/presentation/screens/notifications_screen.dart';
 import '../features/organization/presentation/screens/assignment_history_screen.dart';
 import '../features/organization/presentation/screens/work_group_screen.dart';
 import '../features/overtime/presentation/screens/overtime_screen.dart';
@@ -33,7 +33,7 @@ import '../features/proxy_attendance/screens/proxy_confirm_screen.dart';
 import '../features/proxy_attendance/screens/proxy_result_screen.dart';
 import '../features/proxy_attendance/screens/recorded_events_screen.dart';
 import '../features/proxy_attendance/screens/select_subordinates_screen.dart';
-import '../features/schedule/schedule_screen.dart';
+import '../features/schedule/presentation/screens/schedule_screen.dart';
 import 'main_shell.dart';
 
 /// DAFTAR SEMUA HALAMAN APLIKASI.

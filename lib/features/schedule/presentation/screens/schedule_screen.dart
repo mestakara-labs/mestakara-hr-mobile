@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/theme.dart';
-import '../../core/formatters.dart';
-import '../../shared/widgets/widgets.dart';
-import 'schedule_api.dart';
-import 'schedule_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/schedule_entities.dart';
+import '../schedule_labels.dart';
+import '../schedule_providers.dart';
 
 /// Layar "Jadwal Shift" (SCH-01).
 ///
