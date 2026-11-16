@@ -22,7 +22,7 @@ import '../features/leave/presentation/screens/permit_request_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/organization/screens/assignment_history_screen.dart';
 import '../features/organization/screens/work_group_screen.dart';
-import '../features/overtime/screens/overtime_screen.dart';
+import '../features/overtime/presentation/screens/overtime_screen.dart';
 import '../features/payroll/screens/payslip_detail_screen.dart';
 import '../features/payroll/screens/payslips_screen.dart';
 import '../features/profile/screens/change_password_screen.dart';

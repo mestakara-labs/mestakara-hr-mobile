@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../overtime_api.dart';
-import '../overtime_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/overtime_entities.dart';
+import '../overtime_labels.dart';
+import '../overtime_providers.dart';
 import 'overtime_form_sheet.dart';
 
 /// Layar Lembur (desain: "Tahap Berikutnya / Lembur", OT-01, OT-02, OT-04).
 ///
 /// Alur: pilih bulan → rekap + catatan per hari → tombol "Catat Lembur"
-/// membuka form (overtime_form_sheet.dart) → setelah terkirim, data dimuat ulang.
+/// membuka form (overtime_form_sheet.dart) → setelah terkirim, data dimuat
+/// ulang otomatis (OvertimeActions.record).
 class OvertimeScreen extends ConsumerStatefulWidget {
   const OvertimeScreen({super.key});
 
@@ -28,7 +30,6 @@ class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
   Future<void> _openForm(String rulesNote) async {
     final saved = await showOvertimeForm(context, rulesNote: rulesNote);
     if (saved == true && mounted) {
-      ref.invalidate(overtimeMonthProvider(_month));
       showMessage(context, 'Lembur dicatat dan dikirim ke atasan untuk disetujui.');
     }
   }

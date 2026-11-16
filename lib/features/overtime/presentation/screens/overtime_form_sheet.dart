@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../overtime_api.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/overtime_entities.dart';
+import '../overtime_providers.dart';
 
 /// Buka form "Catat Lembur" (OT-03). Mengembalikan true bila tersimpan.
 Future<bool?> showOvertimeForm(BuildContext context, {required String rulesNote}) {
@@ -17,16 +19,16 @@ Future<bool?> showOvertimeForm(BuildContext context, {required String rulesNote}
   );
 }
 
-class _OvertimeForm extends StatefulWidget {
+class _OvertimeForm extends ConsumerStatefulWidget {
   const _OvertimeForm({required this.rulesNote});
 
   final String rulesNote;
 
   @override
-  State<_OvertimeForm> createState() => _OvertimeFormState();
+  ConsumerState<_OvertimeForm> createState() => _OvertimeFormState();
 }
 
-class _OvertimeFormState extends State<_OvertimeForm> {
+class _OvertimeFormState extends ConsumerState<_OvertimeForm> {
   DateTime _date = DateTime.now();
   TimeOfDay _start = const TimeOfDay(hour: 16, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 18, minute: 0);
@@ -61,27 +63,27 @@ class _OvertimeFormState extends State<_OvertimeForm> {
     setState(() => isStart ? _start = picked : _end = picked);
   }
 
+  /// Validasi isian ada di RecordOvertime; pesannya tampil di bawah form.
   Future<void> _submit() async {
-    if (_noteCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Keterangan wajib diisi.');
-      return;
-    }
     setState(() {
       _saving = true;
       _error = null;
     });
-    try {
-      await OvertimeApi.create(
+    final result = await ref.read(overtimeActionsProvider).record(
+      OvertimeSubmission(
         date: _date,
         startTime: _hhmm(_start),
         endTime: _hhmm(_end),
         description: _noteCtrl.text.trim(),
-      );
-      if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Ok():
+        Navigator.pop(context, true);
+      case Err(:final failure):
+        setState(() => _error = failure.message);
     }
   }
 
