@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../organization_api.dart';
-import '../organization_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/organization_entities.dart';
+import '../organization_labels.dart';
+import '../organization_providers.dart';
 
 /// Kelompok Kerja, hanya baca (desain: "Tahap Berikutnya / Kelompok Kerja",
 /// ORG-01). Isi: kartu kelompok + pola minggu → atasan → daftar anggota.
