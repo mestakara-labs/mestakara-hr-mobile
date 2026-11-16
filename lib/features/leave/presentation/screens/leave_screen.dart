@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/domain/result.dart';
 import '../../../../core/formatters.dart';
+import '../../../../shared/labels/leave_request_labels.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/leave_entities.dart';
-import '../leave_labels.dart';
 import '../leave_providers.dart';
 
 /// Halaman Izin & Cuti (desain "Tahap Berikutnya / Izin & Cuti", LEAVE-01).

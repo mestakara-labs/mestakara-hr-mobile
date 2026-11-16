@@ -1,10 +1,11 @@
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/badges.dart';
-import '../domain/leave_entities.dart';
+import '../../core/formatters.dart';
+import '../../features/leave/domain/leave_entities.dart';
+import '../widgets/badges.dart';
 
 /// Teks & warna tampilan untuk [LeaveRequest].
 ///
-/// Dipakai juga oleh fitur persetujuan (layar approval).
+/// Dipakai bersama oleh fitur izin & cuti dan fitur persetujuan, karena itu
+/// diletakkan di lib/shared/ (fitur hanya boleh import `domain/` fitur lain).
 extension LeaveRequestLabels on LeaveRequest {
   /// "Cuti Tahunan · 3 hari" atau "Izin Sakit · 1 hari".
   String get title {

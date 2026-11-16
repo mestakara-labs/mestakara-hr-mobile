@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme.dart';
-import '../../shared/widgets/widgets.dart';
-import '../leave/presentation/leave_labels.dart';
-import 'approval_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../shared/labels/leave_request_labels.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/approval_entities.dart';
+import '../approval_labels.dart';
 
 /// Widget kecil yang dipakai bersama layar daftar & detail persetujuan.
 

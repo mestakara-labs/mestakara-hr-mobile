@@ -1,7 +1,8 @@
 /// Entity fitur izin & cuti (lapisan domain, Dart murni).
 ///
-/// Parsing JSON ada di data/leave_mapper.dart; teks tampilan (judul,
-/// periode, warna status) ada di presentation/leave_labels.dart.
+/// Parsing JSON ada di data/leave_mapper.dart (LeaveRequest: di
+/// lib/shared/data/leave_request_mapper.dart); teks tampilan (judul,
+/// periode, warna status) ada di lib/shared/labels/leave_request_labels.dart.
 library;
 
 /// Ringkasan izin & cuti (GET /mobile/leave-summary, LEAVE-01).
@@ -27,7 +28,7 @@ class LeaveSummary {
 
 /// Satu pengajuan izin atau cuti.
 ///
-/// Dipakai juga oleh fitur persetujuan (lihat approval_models.dart).
+/// Dipakai juga oleh fitur persetujuan (lihat approval_entities.dart).
 class LeaveRequest {
   const LeaveRequest({
     required this.id,
