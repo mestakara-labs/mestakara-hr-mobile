@@ -28,7 +28,7 @@ import '../widgets/proxy_map.dart';
 ///  2. Ambil GPS atasan satu kali (PROXY-05). Lokasi palsu → diblokir.
 ///  3. Atasan memilih Absen Masuk / Pulang lalu menekan tombol.
 ///  4. Satu absen per bawahan disimpan ke antrean HP (kind 'proxy'),
-///     lalu langsung dicoba kirim lewat SyncService.
+///     lalu langsung dicoba kirim lewat SyncQueue (fitur absensi).
 ///  5. Pindah ke layar hasil per bawahan.
 class ProxyConfirmScreen extends ConsumerStatefulWidget {
   const ProxyConfirmScreen({super.key, required this.subordinates});

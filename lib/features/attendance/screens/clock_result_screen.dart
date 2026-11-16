@@ -6,52 +6,9 @@ import '../../../app/theme.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../app/providers.dart';
-import '../../wellbeing/domain/wellbeing_entities.dart';
+import '../domain/attendance_entities.dart';
 import '../../wellbeing/presentation/wellbeing_labels.dart';
 import '../widgets/status_hero.dart';
-
-/// Status pengiriman absen setelah tombol absen ditekan.
-enum SendStatus {
-  /// Diterima server.
-  sent,
-
-  /// Tersimpan di HP, menunggu sinyal.
-  waiting,
-
-  /// Ditolak server (mis. sudah absen, periode dikunci).
-  rejected,
-}
-
-/// Data yang dikirim ClockScreen ke layar hasil (ATT-08, MOOD-06).
-class ClockOutcome {
-  const ClockOutcome({
-    required this.isClockIn,
-    required this.time,
-    required this.status,
-    required this.isOffline,
-    required this.locationLabel,
-    this.shiftLabel,
-    this.attendanceLabel,
-    this.rejectReason,
-    this.mood,
-    this.noteCount = 0,
-    this.isFieldDuty = false,
-    this.checkoutWindow,
-  });
-
-  final bool isClockIn;
-  final DateTime time;
-  final SendStatus status;
-  final bool isOffline;
-  final String locationLabel; // "Kebun Blok A · dalam area"
-  final String? shiftLabel; // "Pagi · 08.00–16.00"
-  final String? attendanceLabel; // dari server: "Tepat waktu"
-  final String? rejectReason;
-  final Mood? mood;
-  final int noteCount;
-  final bool isFieldDuty;
-  final String? checkoutWindow; // "16.00 – 20.00", untuk info setelah absen masuk
-}
 
 /// Layar "Absen Berhasil – Terkirim" / "Tersimpan – Menunggu Sinyal" / ditolak.
 class ClockResultScreen extends ConsumerWidget {

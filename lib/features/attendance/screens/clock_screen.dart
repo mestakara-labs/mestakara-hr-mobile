@@ -19,9 +19,10 @@ import '../../locations/domain/usecases/check_area.dart';
 import '../../locations/presentation/locations_providers.dart';
 import '../../wellbeing/presentation/mood_note_controller.dart';
 import '../../wellbeing/presentation/widgets/mood_note_section.dart';
-import '../attendance_api.dart';
-import '../attendance_models.dart';
-import '../clock_service.dart';
+import '../../../core/domain/result.dart';
+import '../domain/attendance_entities.dart';
+import '../domain/usecases/submit_clock.dart';
+import '../presentation/attendance_providers.dart';
 import '../widgets/clock_map.dart';
 
 /// Tahap layar absen.
@@ -141,25 +142,27 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
 
   Future<void> _submit(ShiftInfo? shift) async {
     setState(() => _submitting = true);
-    try {
-      final outcome = await submitClock(
-        user: ref.read(currentUserProvider),
-        eventType: widget.eventType,
+    final result = await ref.read(submitClockProvider)(
+      ClockRequest(
+        userId: ref.read(currentUserProvider).id,
+        type: _isClockIn ? ClockEventType.clockIn : ClockEventType.clockOut,
         fix: _fix!,
         area: _area!,
-        integrity: _integrity,
+        integrity: _integrity.toJson(),
         online: ref.read(isOnlineProvider).isOnline,
         shift: shift,
         mood: _moodNote.mood,
-        note: _moodNote.notePayload(),
-        fieldDuty: _isFieldDuty ? _fieldDuty.toPayload() : null,
-      );
-      if (mounted) context.go('/clock-result', extra: outcome);
-    } catch (e) {
-      if (mounted) {
+        note: _moodNote.note,
+        fieldDuty: _isFieldDuty ? _fieldDuty.value : null,
+      ),
+    );
+    if (!mounted) return;
+    switch (result) {
+      case Ok(value: final outcome):
+        context.go('/clock-result', extra: outcome);
+      case Err(:final failure):
         setState(() => _submitting = false);
-        showMessage(context, 'Absen gagal disimpan: $e', error: true);
-      }
+        showMessage(context, 'Absen gagal disimpan: ${failure.message}', error: true);
     }
   }
 

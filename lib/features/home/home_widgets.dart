@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/theme.dart';
 import '../../core/formatters.dart';
 import '../../shared/widgets/widgets.dart';
-import '../attendance/attendance_queue.dart';
+import '../attendance/domain/attendance_entities.dart';
 import '../auth/domain/auth_entities.dart';
 import 'home_api.dart';
 

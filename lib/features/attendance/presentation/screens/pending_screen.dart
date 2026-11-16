@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/connectivity.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../attendance_queue.dart';
-import '../sync_service.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/connectivity.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/attendance_entities.dart';
+import '../attendance_providers.dart';
 
 /// Layar "Absen Tertunda" (SYNC-09): isi antrean di HP beserta statusnya,
 /// dan tombol "Kirim Sekarang".
@@ -22,7 +22,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
 
   Future<void> _sendNow() async {
     setState(() => _sending = true);
-    final results = await SyncService.syncNow();
+    final results = await ref.read(syncQueueProvider)();
     if (!mounted) return;
     setState(() => _sending = false);
     final sent = results.values.where((r) => r.accepted).length;

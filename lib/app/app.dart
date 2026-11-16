@@ -5,7 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/connectivity.dart';
-import '../features/attendance/sync_service.dart';
+import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -31,8 +31,8 @@ class _MestakaraAppState extends ConsumerState<MestakaraApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(minutes: 15), (_) => SyncService.syncNow());
-    SyncService.syncNow();
+    _timer = Timer.periodic(const Duration(minutes: 15), (_) => _syncNow());
+    _syncNow();
   }
 
   @override
@@ -42,16 +42,20 @@ class _MestakaraAppState extends ConsumerState<MestakaraApp>
     super.dispose();
   }
 
+  /// Kirim antrean absen (SyncQueue). Hasilnya tidak ditunggu: status tiap
+  /// absen terlihat di layar Absen Tertunda.
+  void _syncNow() => unawaited(ref.read(syncAttendanceProvider)());
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) SyncService.syncNow();
+    if (state == AppLifecycleState.resumed) _syncNow();
   }
 
   @override
   Widget build(BuildContext context) {
     // Koneksi kembali (offline → online) → kirim antrean.
     ref.listen(isOnlineProvider, (previous, next) {
-      if (previous?.value == false && next.value == true) SyncService.syncNow();
+      if (previous?.value == false && next.value == true) _syncNow();
     });
 
     return MaterialApp.router(

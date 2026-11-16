@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
 import '../../core/connectivity.dart';
 import '../../shared/widgets/widgets.dart';
-import '../attendance/attendance_queue.dart';
+import '../attendance/domain/attendance_entities.dart';
 import '../auth/domain/auth_entities.dart';
 import '../../app/providers.dart';
 import 'home_api.dart';

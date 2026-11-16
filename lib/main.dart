@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
-import 'features/attendance/sync_service.dart';
+import 'features/attendance/presentation/background_sync.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/notifications/data/local_notifications.dart';
 

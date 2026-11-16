@@ -3,11 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../attendance_api.dart';
-import '../attendance_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../attendance_providers.dart';
+import '../../domain/attendance_entities.dart';
 import '../widgets/history_widgets.dart';
 
 /// Layar "Detail Absen" satu hari (desain "Riwayat / Detail Absen").
