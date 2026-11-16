@@ -49,3 +49,6 @@ app.*.map.json
 
 # Patrol: dibuat otomatis oleh 'patrol test'
 patrol_test/test_bundle.dart
+
+# Worktree sementara agen Claude Code
+.claude/worktrees/

@@ -3,7 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../app/theme.dart';
-import '../../locations/location_models.dart';
+import '../../locations/domain/location_entities.dart';
 
 /// Peta OpenStreetMap berisi posisi GPS atasan (tanpa lingkaran area,
 /// karena absen oleh atasan tidak dicek area — PROXY-06).

@@ -5,12 +5,16 @@
 //
 // Aturan:
 //  1. File di `domain/` (fitur maupun lib/core/domain/) hanya boleh import
-//     `dart:*` dan file lain di dalam folder `domain/`.
+//     `dart:*`, paket Dart murni di [_pureDartPackages], dan file lain di
+//     dalam folder `domain/`. Flutter, Dio, Riverpod, dsb. dilarang.
 //  2. Sebuah fitur hanya boleh import `domain/` milik fitur lain.
 //  3. `data/` tidak boleh import `presentation/`.
 import 'dart:io';
 
 const _package = 'package:mestakara_hr_mobile/';
+
+/// Paket tanpa Flutter/IO yang boleh dipakai domain (hitungan murni).
+const _pureDartPackages = {'latlong2'};
 
 void main() {
   final lib = Directory('lib').absolute;
@@ -63,7 +67,11 @@ String? _check(String from, String uri, String? target) {
 
   if (fromLayer == 'domain') {
     if (uri.startsWith('dart:')) return null;
-    if (target == null) return 'domain hanya boleh import dart:* (bukan $uri)';
+    if (target == null) {
+      final pkg = uri.startsWith('package:') ? uri.substring(8).split('/').first : '';
+      if (_pureDartPackages.contains(pkg)) return null;
+      return 'domain hanya boleh import dart:* (bukan $uri)';
+    }
     if (_layer(target) != 'domain') return 'domain hanya boleh import domain';
   }
 

@@ -13,9 +13,10 @@ import '../../../shared/widgets/widgets.dart';
 import '../../auth/session.dart';
 import '../../field_duty/presentation/field_duty_controller.dart';
 import '../../field_duty/presentation/widgets/field_duty_form.dart';
-import '../../locations/gps_service.dart';
-import '../../locations/location_models.dart';
-import '../../locations/locations_api.dart';
+import '../../locations/data/gps_service.dart';
+import '../../locations/domain/location_entities.dart';
+import '../../locations/domain/usecases/check_area.dart';
+import '../../locations/presentation/locations_providers.dart';
 import '../../wellbeing/presentation/mood_note_controller.dart';
 import '../../wellbeing/presentation/widgets/mood_note_section.dart';
 import '../attendance_api.dart';
@@ -129,7 +130,7 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
     if (!mounted) return;
     setState(() {
       _fix = fix;
-      _area = LocationsApi.checkArea(fix, _locations);
+      _area = checkArea(fix, _locations);
       _phase = _Phase.ready;
     });
   }

@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-import '../../app/env.dart';
-import 'location_models.dart';
+import '../../../app/env.dart';
+import '../domain/location_entities.dart';
 
-/// Pengambilan lokasi GPS (ATT-01).
+/// Pengambilan lokasi GPS (ATT-01). Sumber data perangkat (lapisan data).
 ///
 /// Aplikasi mengambil beberapa titik selama beberapa detik lalu memakai
 /// titik dengan akurasi terbaik — berguna di area kebun yang GPS-nya lemah.

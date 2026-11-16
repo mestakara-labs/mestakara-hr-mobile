@@ -1,3 +1,7 @@
+/// Entity lokasi kerja & GPS (lapisan domain, Dart murni).
+/// Parsing JSON ada di data/locations_mapper.dart.
+library;
+
 /// Lokasi kerja (titik + radius) dari kelompok kerja karyawan (ATT-04).
 class WorkLocation {
   const WorkLocation({
@@ -13,14 +17,6 @@ class WorkLocation {
   final double latitude;
   final double longitude;
   final double radiusM;
-
-  factory WorkLocation.fromJson(Map<String, dynamic> j) => WorkLocation(
-    id: j['id'] as int,
-    name: j['name'] as String,
-    latitude: (j['latitude'] as num).toDouble(),
-    longitude: (j['longitude'] as num).toDouble(),
-    radiusM: (j['radius_m'] as num).toDouble(),
-  );
 }
 
 /// Titik GPS hasil pengambilan lokasi.

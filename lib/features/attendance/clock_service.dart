@@ -4,7 +4,7 @@ import '../../core/formatters.dart';
 import '../../core/platform/device_identity.dart';
 import '../../core/platform/device_integrity.dart';
 import '../auth/auth_models.dart';
-import '../locations/location_models.dart';
+import '../locations/domain/location_entities.dart';
 import '../wellbeing/domain/wellbeing_entities.dart';
 import 'attendance_models.dart';
 import 'attendance_queue.dart';
