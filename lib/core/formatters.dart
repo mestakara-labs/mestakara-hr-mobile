@@ -23,10 +23,6 @@ class Fmt {
   /// 3 Nov 2026
   static String date(DateTime t) => DateFormat('d MMM yyyy', 'id_ID').format(t);
 
-  /// 3 November 2026
-  static String longDate(DateTime t) =>
-      DateFormat('d MMMM yyyy', 'id_ID').format(t);
-
   /// November 2026
   static String monthYear(DateTime t) =>
       DateFormat('MMMM yyyy', 'id_ID').format(t);

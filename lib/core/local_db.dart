@@ -87,7 +87,7 @@ class LocalDb {
 ///
 /// Contoh:
 ///   final json = await cachedFetch('today', () async {
-///     final res = await Api.dio.get('/mobile/today');
+///     final res = await _dio.get('/mobile/today');
 ///     return res.data['data'];
 ///   });
 Future<dynamic> cachedFetch(String key, Future<dynamic> Function() fetch) async {

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
-import '../../core/api_client.dart';
 import '../../core/domain/failure.dart';
 import 'buttons.dart';
 
@@ -271,8 +270,8 @@ class AsyncView<T> extends StatelessWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => ErrorView(
-        // Fitur yang sudah direfactor melempar Failure (lihat Result.valueOrThrow).
-        message: e is Failure ? e.message : ApiException.from(e).message,
+        // Semua fitur melempar Failure (lihat Result.valueOrThrow).
+        message: e is Failure ? e.message : const UnexpectedFailure().message,
         onRetry: onRetry,
       ),
     );

@@ -21,8 +21,9 @@ final plainDioProvider = Provider<Dio>((ref) => Api.plain);
 
 /// Satu-satunya pintu aplikasi ke backend.
 ///
-/// Cara pakai di file `<fitur>_api.dart`:
-///   final res = await Api.dio.get('/mobile/today');
+/// Fitur tidak memakai [Api] langsung: data source menerima Dio lewat
+/// [dioProvider] / [plainDioProvider], lalu memanggil
+///   final res = await _dio.get('/mobile/today');
 ///   final data = res.data['data'];
 ///
 /// Yang diurus di sini:

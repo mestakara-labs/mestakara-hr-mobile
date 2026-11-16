@@ -14,7 +14,7 @@ import '../domain/reminder_scheduler.dart';
 /// Kapan pengingat berbunyi ditentukan oleh planAttendanceReminders
 /// (domain/attendance_reminders.dart); file ini hanya menyusun teks dan
 /// menyerahkannya ke plugin. Dijadwalkan ulang setiap jadwal shift dimuat
-/// (lewat [ReminderScheduler], lihat schedule_providers.dart dan home_api.dart).
+/// (lewat [ReminderScheduler], lihat schedule_providers.dart dan home_providers.dart).
 ///
 /// API statis dipertahankan karena [init] dipanggil dari main.dart sebelum
 /// ProviderScope ada.
