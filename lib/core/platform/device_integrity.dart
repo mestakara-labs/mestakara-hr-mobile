@@ -2,8 +2,13 @@ import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/env.dart';
+
+/// Pemeriksa integritas HP untuk layar absen.
+/// Di tes, ganti dengan `deviceIntegrityProvider.overrideWithValue(...)`.
+final deviceIntegrityProvider = Provider<DeviceIntegrity>((ref) => DeviceIntegrity.instance);
 
 /// Hasil pemeriksaan integritas HP (PRD 4.5).
 ///

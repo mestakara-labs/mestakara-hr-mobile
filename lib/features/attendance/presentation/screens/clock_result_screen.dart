@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../../app/providers.dart';
-import '../domain/attendance_entities.dart';
-import '../../wellbeing/presentation/wellbeing_labels.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../../app/providers.dart';
+import '../../domain/attendance_entities.dart';
+import '../../../../shared/labels/wellbeing_labels.dart';
 import '../widgets/status_hero.dart';
 
 /// Layar "Absen Berhasil – Terkirim" / "Tersimpan – Menunggu Sinyal" / ditolak.

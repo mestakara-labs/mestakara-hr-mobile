@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../auth/domain/auth_entities.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../auth/domain/auth_entities.dart';
 
 /// Kerangka layar status besar (Absen Berhasil / Tersimpan / Diblokir):
 /// header berwarna dengan ikon bulat, judul kecil, judul besar, keterangan;

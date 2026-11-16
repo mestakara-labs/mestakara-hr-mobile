@@ -27,6 +27,11 @@ export '../features/auth/presentation/auth_providers.dart'
 // ditangkap layar yang memakai [gpsBestFixProvider].
 export '../features/locations/data/gps_service.dart' show GpsException;
 
+// Lokasi kerja karyawan (kontrak domain lokasi, cache di HP), dipakai layar
+// absen untuk pratinjau cek area. Di tes, ganti dengan
+// `workLocationsProvider.overrideWith(...)`.
+export '../features/locations/presentation/locations_providers.dart' show workLocationsProvider;
+
 // Isi antrean absen di HP (beranda: banner tertunda; absen bawahan: muat
 // ulang daftar saat antrean berubah). Milik fitur absensi.
 export '../features/attendance/presentation/attendance_providers.dart' show queueProvider;

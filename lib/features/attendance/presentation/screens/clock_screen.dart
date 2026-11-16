@@ -4,164 +4,82 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/env.dart';
-import '../../../app/theme.dart';
-import '../../../core/connectivity.dart';
-import '../../../core/formatters.dart';
-import '../../../core/platform/device_integrity.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../../app/providers.dart';
-import '../../field_duty/presentation/field_duty_controller.dart';
-import '../../field_duty/presentation/widgets/field_duty_form.dart';
-import '../../locations/data/gps_service.dart';
-import '../../locations/domain/location_entities.dart';
-import '../../locations/domain/usecases/check_area.dart';
-import '../../locations/presentation/locations_providers.dart';
-import '../../wellbeing/presentation/mood_note_controller.dart';
-import '../../wellbeing/presentation/widgets/mood_note_section.dart';
-import '../../../core/domain/result.dart';
-import '../domain/attendance_entities.dart';
-import '../domain/usecases/submit_clock.dart';
-import '../presentation/attendance_providers.dart';
+import '../../../../app/providers.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/connectivity.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/field_duty_form.dart';
+import '../../../../shared/widgets/mood_note_section.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/attendance_entities.dart';
+import '../../domain/usecases/clock_rules.dart';
+import '../attendance_labels.dart';
+import '../attendance_providers.dart';
+import '../clock_controller.dart';
 import '../widgets/clock_map.dart';
-
-/// Tahap layar absen.
-enum _Phase { checking, locating, ready, failed }
 
 /// Layar absen masuk / pulang untuk diri sendiri (PRD 4.3, alur 7.3).
 ///
-/// Alur:
+/// Alur ada di [ClockController]:
 ///  1. Periksa integritas HP → bila bermasalah pindah ke layar "Diblokir".
 ///  2. Ambil beberapa titik GPS, pakai yang paling akurat.
 ///  3. Cek area terhadap lokasi kerja (pratinjau).
 ///  4. Karyawan mengisi mood/curhat (opsional) lalu menekan tombol absen.
-///  5. Absen disimpan & dikirim oleh `submitClock` (clock_service.dart).
+///  5. Absen disimpan & dikirim oleh use case SubmitClock.
+///
+/// Layar ini hanya menampilkan state dan berpindah halaman.
 class ClockScreen extends ConsumerStatefulWidget {
-  const ClockScreen({super.key, required this.eventType});
+  const ClockScreen({super.key, required this.type});
 
-  /// 'clock_in' atau 'clock_out'.
-  final String eventType;
+  /// Absen masuk atau pulang.
+  final ClockEventType type;
 
   @override
   ConsumerState<ClockScreen> createState() => _ClockScreenState();
 }
 
 class _ClockScreenState extends ConsumerState<ClockScreen> {
-  final _moodNote = MoodNoteController();
-  final _fieldDuty = FieldDutyController();
-
-  _Phase _phase = _Phase.checking;
-  String? _error;
-  IntegrityResult _integrity = IntegrityResult.safe;
-  List<WorkLocation> _locations = [];
-  GpsFix? _fix; // titik terbaik (final)
-  GpsFix? _latest; // titik terakhir saat mencari
-  int _samplesDone = 0;
-  AreaCheck? _area;
-  bool _isFieldDuty = false; // mode Dinas Luar (DL-01)
-  bool _submitting = false;
-
   DateTime _now = DateTime.now();
   Timer? _clock;
 
-  bool get _isClockIn => widget.eventType == 'clock_in';
+  bool get _isClockIn => widget.type.isClockIn;
+
+  ClockController get _controller => ref.read(clockControllerProvider(widget.type).notifier);
 
   @override
   void initState() {
     super.initState();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _now = DateTime.now()));
-    _start();
+    // Setelah frame pertama: state provider tidak boleh diubah saat widget
+    // sedang dibangun.
+    Future.microtask(_start);
   }
 
   @override
   void dispose() {
     _clock?.cancel();
-    _moodNote.dispose();
-    _fieldDuty.dispose();
     super.dispose();
   }
 
   // ------------------------------------------------------------------ alur
 
   Future<void> _start() async {
-    setState(() {
-      _phase = _Phase.checking;
-      _error = null;
-      _samplesDone = 0;
-    });
-
-    // 1. Integritas HP (SEC-01..05).
-    _integrity = await DeviceIntegrity.instance.check();
-    if (_integrity.isBlocked) return _block(_integrity);
-
-    // 2. Lokasi kerja (dari cache bila offline) & titik GPS terbaik.
-    setState(() => _phase = _Phase.locating);
-    try {
-      _locations = await ref.read(workLocationsProvider.future);
-    } catch (_) {
-      _locations = []; // tetap boleh absen; server yang memutuskan
-    }
-    final GpsFix fix;
-    try {
-      fix = await GpsService.bestFix(
-        onProgress: (done, latest) {
-          if (!mounted) return;
-          setState(() {
-            _samplesDone = done;
-            _latest = latest;
-          });
-        },
-      );
-    } on GpsException catch (e) {
-      if (mounted) {
-        setState(() {
-          _phase = _Phase.failed;
-          _error = e.message;
-        });
-      }
-      return;
-    }
-
-    // Lokasi palsu (SEC-02).
-    if (fix.isMocked && !Env.skipIntegrityCheck) {
-      return _block(_integrity.copyWith(mockedLocation: true));
-    }
-
-    // 3. Cek area (pratinjau).
     if (!mounted) return;
-    setState(() {
-      _fix = fix;
-      _area = checkArea(fix, _locations);
-      _phase = _Phase.ready;
-    });
-  }
-
-  void _block(IntegrityResult result) {
-    if (mounted) context.pushReplacement('/clock-blocked', extra: result);
+    final blocked = await _controller.start();
+    if (blocked != null && mounted) context.pushReplacement('/clock-blocked', extra: blocked);
   }
 
   Future<void> _submit(ShiftInfo? shift) async {
-    setState(() => _submitting = true);
-    final result = await ref.read(submitClockProvider)(
-      ClockRequest(
-        userId: ref.read(currentUserProvider).id,
-        type: _isClockIn ? ClockEventType.clockIn : ClockEventType.clockOut,
-        fix: _fix!,
-        area: _area!,
-        integrity: _integrity.toJson(),
-        online: ref.read(isOnlineProvider).isOnline,
-        shift: shift,
-        mood: _moodNote.mood,
-        note: _moodNote.note,
-        fieldDuty: _isFieldDuty ? _fieldDuty.value : null,
-      ),
+    final result = await _controller.submit(
+      online: ref.read(isOnlineProvider).isOnline,
+      shift: shift,
     );
     if (!mounted) return;
     switch (result) {
       case Ok(value: final outcome):
         context.go('/clock-result', extra: outcome);
       case Err(:final failure):
-        setState(() => _submitting = false);
         showMessage(context, 'Absen gagal disimpan: ${failure.message}', error: true);
     }
   }
@@ -170,6 +88,7 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(clockControllerProvider(widget.type));
     final online = ref.watch(isOnlineProvider).isOnline;
     final shift = ref.watch(clockShiftProvider).value;
     final user = ref.watch(currentUserProvider);
@@ -182,10 +101,10 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
           Positioned.fill(
             bottom: 300,
             child: ClockMap(
-              fix: _fix ?? _latest,
-              locations: _locations,
-              nearest: _area?.nearest,
-              showAreas: !_isFieldDuty,
+              fix: s.fix ?? s.latest,
+              locations: s.locations,
+              nearest: s.area?.nearest,
+              showAreas: !s.isFieldDuty,
             ),
           ),
           _topBar(online, shift),
@@ -214,21 +133,29 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _locationCard(),
-                  if (canFieldDuty) ...[const SizedBox(height: 16), _modeToggle()],
-                  ..._banners(online),
+                  _locationCard(s),
+                  if (canFieldDuty) ...[const SizedBox(height: 16), _modeToggle(s)],
+                  ..._banners(s, online),
                   const SizedBox(height: 12),
-                  _chips(),
+                  _chips(s),
                   const SizedBox(height: 12),
                   _detailCard(online, shift),
-                  if (_isFieldDuty) ...[
+                  if (s.isFieldDuty) ...[
                     const SizedBox(height: 16),
-                    FieldDutyForm(controller: _fieldDuty),
+                    FieldDutyForm(value: s.fieldDuty, onChanged: _controller.setFieldDutyInfo),
                   ],
                   const SizedBox(height: 18),
-                  MoodNoteSection(controller: _moodNote, isClockIn: _isClockIn),
+                  MoodNoteSection(
+                    mood: s.mood,
+                    note: s.note,
+                    isClockIn: _isClockIn,
+                    onMoodTap: _controller.selectMood,
+                    onTextChanged: _controller.setNoteText,
+                    onTagTap: _controller.toggleTag,
+                    onAnonymousChanged: _controller.setAnonymous,
+                  ),
                   const SizedBox(height: 18),
-                  _confirmButton(shift),
+                  _confirmButton(s, shift),
                   const SizedBox(height: 10),
                   Text(
                     'Lokasi di HP hanya pratinjau. Server yang memutuskan absen valid atau tidak.',
@@ -297,40 +224,42 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
   );
 
   /// Kartu atas: status pencarian GPS / hasil cek area.
-  Widget _locationCard() {
+  Widget _locationCard(ClockState s) {
     String title;
     String subtitle;
     Widget pill;
     var iconColor = AppColors.primary;
 
-    switch (_phase) {
-      case _Phase.checking:
+    switch (s.phase) {
+      case ClockPhase.checking:
         title = 'Memeriksa HP…';
         subtitle = 'Pemeriksaan keamanan perangkat';
         pill = const StatusPill('Memproses', tone: Tone.neutral);
-      case _Phase.locating:
+      case ClockPhase.locating:
         title = 'Mencari GPS terbaik…';
-        subtitle = 'Titik $_samplesDone dari ${GpsService.samples}'
-            '${_latest == null ? '' : ' · akurasi ${_latest!.accuracyM.round()} m'}';
+        subtitle = 'Titik ${s.samplesDone} dari $gpsSamples'
+            '${s.latest == null ? '' : ' · akurasi ${s.latest!.accuracyM.round()} m'}';
         pill = const StatusPill('Memproses', tone: Tone.neutral);
-      case _Phase.failed:
+      case ClockPhase.failed:
         title = 'Lokasi tidak didapat';
-        subtitle = _error ?? '';
+        subtitle = s.error ?? '';
         pill = GestureDetector(onTap: _start, child: const StatusPill('Coba lagi', tone: Tone.red));
         iconColor = AppColors.red;
-      case _Phase.ready:
-        final acc = _fix!.accuracyM.round();
-        final dist = _area!.distanceM.isFinite ? '${_area!.distanceM.round()} m · ' : '';
-        if (_isFieldDuty) {
+      case ClockPhase.ready:
+        final fix = s.fix!;
+        final area = s.area!;
+        final acc = fix.accuracyM.round();
+        final dist = area.distanceM.isFinite ? '${area.distanceM.round()} m · ' : '';
+        if (s.isFieldDuty) {
           title = 'Lokasi Saat Ini';
-          subtitle = '${_fix!.latitude.toStringAsFixed(4)}, ${_fix!.longitude.toStringAsFixed(4)} · ±$acc m';
+          subtitle = '${fix.latitude.toStringAsFixed(4)}, ${fix.longitude.toStringAsFixed(4)} · ±$acc m';
           pill = const StatusPill('Dinas Luar', tone: Tone.orange);
-        } else if (_area!.inside) {
-          title = _area!.nearest?.name ?? 'Lokasi kerja';
+        } else if (area.inside) {
+          title = area.nearest?.name ?? 'Lokasi kerja';
           subtitle = '${dist}akurasi GPS $acc m';
           pill = const StatusPill('Di dalam area');
         } else {
-          title = '${_area!.nearest?.name ?? 'Lokasi kerja'} (terdekat)';
+          title = '${area.nearest?.name ?? 'Lokasi kerja'} (terdekat)';
           subtitle = '${dist}akurasi GPS $acc m';
           pill = const StatusPill('Di luar area', tone: Tone.orange);
           iconColor = AppColors.orange;
@@ -362,12 +291,12 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
   }
 
   /// Pilihan mode: Lokasi Kerja / Dinas Luar (DL-01, tahap 2).
-  Widget _modeToggle() {
+  Widget _modeToggle(ClockState s) {
     Widget option(String label, IconData icon, bool fieldDuty) {
-      final selected = _isFieldDuty == fieldDuty;
+      final selected = s.isFieldDuty == fieldDuty;
       return Expanded(
         child: GestureDetector(
-          onTap: () => setState(() => _isFieldDuty = fieldDuty),
+          onTap: () => _controller.setFieldDuty(fieldDuty),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
@@ -404,16 +333,16 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
   }
 
   /// Kotak penjelasan: luar area, offline, dinas luar.
-  List<Widget> _banners(bool online) {
+  List<Widget> _banners(ClockState s, bool online) {
     final banners = <Widget>[
-      if (_isFieldDuty)
+      if (s.isFieldDuty)
         const InfoBanner(
           'Dinas luar tidak dicek terhadap lokasi kerja. Absen ditandai "dinas luar", '
           'perlu persetujuan atasan, dan ditinjau Admin SDM.',
           color: AppColors.indigo,
           background: AppColors.indigoSoft,
         ),
-      if (!_isFieldDuty && _phase == _Phase.ready && !_area!.inside)
+      if (!s.isFieldDuty && s.phase == ClockPhase.ready && !s.area!.inside)
         const InfoBanner(
           'Anda di luar area lokasi kerja. Absen tetap bisa dikirim, tetapi ditandai '
           '"di luar area" dan ditinjau Admin SDM.',
@@ -432,7 +361,7 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
   }
 
   /// Chip ringkas: area · akurasi GPS · keamanan HP.
-  Widget _chips() {
+  Widget _chips(ClockState s) {
     Widget chip(IconData icon, String text, Tone tone) => Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -451,13 +380,13 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
       ),
     );
 
-    final ready = _phase == _Phase.ready;
-    final gps = _fix ?? _latest;
-    final (areaText, areaTone) = _isFieldDuty
+    final ready = s.phase == ClockPhase.ready;
+    final gps = s.fix ?? s.latest;
+    final (areaText, areaTone) = s.isFieldDuty
         ? ('Tanpa cek area', Tone.green)
         : !ready
             ? ('Cek area…', Tone.neutral)
-            : _area!.inside
+            : s.area!.inside
                 ? ('Dalam area', Tone.green)
                 : ('Luar area', Tone.orange);
 
@@ -468,8 +397,8 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
         chip(Icons.shield_outlined, gps == null ? 'GPS…' : 'GPS ±${gps.accuracyM.round()} m',
             ready ? Tone.green : Tone.neutral),
         const SizedBox(width: 8),
-        chip(Icons.smartphone, _phase == _Phase.checking ? 'Cek HP…' : 'HP aman',
-            _phase == _Phase.checking ? Tone.neutral : Tone.green),
+        chip(Icons.smartphone, s.phase == ClockPhase.checking ? 'Cek HP…' : 'HP aman',
+            s.phase == ClockPhase.checking ? Tone.neutral : Tone.green),
       ],
     );
   }
@@ -496,30 +425,13 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
     );
   }
 
-  Widget _confirmButton(ShiftInfo? shift) {
-    return ListenableBuilder(
-      listenable: _fieldDuty,
-      builder: (context, _) {
-        final kind = _isClockIn ? 'Masuk' : 'Pulang';
-        final ready = _phase == _Phase.ready;
-        final String label;
-        if (!ready) {
-          label = _phase == _Phase.failed ? 'Lokasi belum didapat' : 'Mengambil lokasi…';
-        } else if (_isFieldDuty) {
-          label = 'Absen Masuk Dinas Luar';
-        } else if (!_area!.inside) {
-          label = 'Tetap Absen $kind';
-        } else {
-          label = 'Absen $kind Sekarang';
-        }
-        final formOk = !_isFieldDuty || _fieldDuty.isComplete;
-        return AppButton(
-          label: label,
-          icon: _isClockIn ? Icons.login : Icons.logout,
-          loading: _submitting,
-          onPressed: ready && formOk ? () => _submit(shift) : null,
-        );
-      },
+  /// Tombol absen: teks & aktif/tidaknya mengikuti aturan di clock_rules.dart.
+  Widget _confirmButton(ClockState s, ShiftInfo? shift) {
+    return AppButton(
+      label: s.action.label(isClockIn: _isClockIn),
+      icon: _isClockIn ? Icons.login : Icons.logout,
+      loading: s.submitting,
+      onPressed: s.canSubmit ? () => _submit(shift) : null,
     );
   }
 }

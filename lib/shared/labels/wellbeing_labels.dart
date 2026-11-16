@@ -1,6 +1,9 @@
-import '../domain/wellbeing_entities.dart';
+import '../../features/wellbeing/domain/wellbeing_entities.dart';
 
 /// Emoji & label tampilan untuk [Mood].
+///
+/// Fitur wellbeing tidak punya layar sendiri; mood ditampilkan di layar absen
+/// (fitur attendance), karena itu berada di lib/shared/.
 extension MoodLabels on Mood {
   String get emoji => switch (this) {
     Mood.senang => '😄',

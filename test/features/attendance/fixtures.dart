@@ -3,7 +3,8 @@ import 'package:mestakara_hr_mobile/features/locations/domain/location_entities.
 
 /// Data contoh bersama untuk tes fitur absen.
 
-const blokA = WorkLocation(id: 1, name: 'Kebun Blok A', latitude: -6.77, longitude: 107.61, radiusM: 100);
+/// Titik GPS [fixA] berada ±25 m dari Blok A (di dalam radius).
+const blokA = WorkLocation(id: 1, name: 'Kebun Blok A', latitude: -6.7712, longitude: 107.6105, radiusM: 100);
 
 const fixA = GpsFix(latitude: -6.77125, longitude: 107.61072, accuracyM: 7.5, isMocked: false);
 
