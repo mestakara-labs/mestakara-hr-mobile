@@ -23,10 +23,6 @@ class Fmt {
   /// 3 Nov 2026
   static String date(DateTime t) => DateFormat('d MMM yyyy', 'id_ID').format(t);
 
-  /// 3 November 2026
-  static String longDate(DateTime t) =>
-      DateFormat('d MMMM yyyy', 'id_ID').format(t);
-
   /// November 2026
   static String monthYear(DateTime t) =>
       DateFormat('MMMM yyyy', 'id_ID').format(t);
@@ -49,14 +45,6 @@ class Fmt {
   static String initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     return parts.take(2).map((p) => p[0].toUpperCase()).join();
-  }
-
-  /// "Selamat pagi/siang/sore/malam" sesuai jam.
-  static String greeting(DateTime t) {
-    if (t.hour < 11) return 'Selamat pagi,';
-    if (t.hour < 15) return 'Selamat siang,';
-    if (t.hour < 19) return 'Selamat sore,';
-    return 'Selamat malam,';
   }
 }
 

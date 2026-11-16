@@ -9,6 +9,8 @@
 //     dalam folder `domain/`. Flutter, Dio, Riverpod, dsb. dilarang.
 //  2. Sebuah fitur hanya boleh import `domain/` milik fitur lain.
 //  3. `data/` tidak boleh import `presentation/`.
+//  4. Isi `lib/features/<fitur>/` hanya folder `domain/`, `data/`, dan
+//     `presentation/`; file atau folder lain dilaporkan.
 import 'dart:io';
 
 const _package = 'package:mestakara_hr_mobile/';
@@ -16,10 +18,13 @@ const _package = 'package:mestakara_hr_mobile/';
 /// Paket tanpa Flutter/IO yang boleh dipakai domain (hitungan murni).
 const _pureDartPackages = {'latlong2'};
 
+/// Lapisan yang boleh ada di dalam sebuah fitur.
+const _layers = ['domain', 'data', 'presentation'];
+
 void main() {
   final lib = Directory('lib').absolute;
   final libPath = _norm(lib.path);
-  final violations = <String>[];
+  final violations = <String>[..._strayFeatureEntries(lib)];
 
   for (final file in lib.listSync(recursive: true).whereType<File>()) {
     if (!file.path.endsWith('.dart')) continue;
@@ -38,12 +43,32 @@ void main() {
   }
 
   if (violations.isEmpty) {
-    stdout.writeln('Aturan import terpenuhi.');
+    stdout.writeln('Aturan import & struktur folder terpenuhi.');
     return;
   }
-  stderr.writeln('${violations.length} pelanggaran aturan import:\n');
+  stderr.writeln('${violations.length} pelanggaran aturan import/struktur:\n');
   violations.forEach(stderr.writeln);
   exit(1);
+}
+
+/// Aturan 4: file/folder di `lib/features/<fitur>/` selain lapisan.
+List<String> _strayFeatureEntries(Directory lib) {
+  final features = Directory('${lib.path}/features');
+  if (!features.existsSync()) return const [];
+  final stray = <String>[];
+  for (final feature in features.listSync().whereType<Directory>()) {
+    for (final entry in feature.listSync()) {
+      final name = _norm(entry.path).split('/').last;
+      final isLayer = entry is Directory && _layers.contains(name);
+      if (isLayer) continue;
+      final featureName = _norm(feature.path).split('/').last;
+      stray.add(
+        'lib/features/$featureName/$name\n'
+        '    -> fitur hanya boleh berisi folder ${_layers.map((l) => '$l/').join(', ')}',
+      );
+    }
+  }
+  return stray;
 }
 
 /// Path target relatif terhadap lib/, atau null jika di luar aplikasi ini.
@@ -77,11 +102,7 @@ String? _check(String from, String uri, String? target) {
 
   if (target == null) return null;
   final toFeature = _feature(target);
-  // Selama refactor bertahap, fitur yang belum berlapis (tanpa domain/,
-  // data/, presentation/) dilewati untuk aturan 2.
-  final bothLayered = fromLayer != null && _layer(target) != null;
-  if (bothLayered &&
-      fromFeature != null &&
+  if (fromFeature != null &&
       toFeature != null &&
       fromFeature != toFeature &&
       _layer(target) != 'domain') {
@@ -94,10 +115,17 @@ String? _check(String from, String uri, String? target) {
   return null;
 }
 
-/// 'domain' | 'data' | 'presentation' | null (file belum berlapis).
+/// 'domain' | 'data' | 'presentation' | null.
+///
+/// Di fitur, lapisan = folder tepat di bawah `features/<fitur>/` (file lain
+/// sudah dilaporkan aturan 4). Di luar fitur (mis. lib/core/domain/,
+/// lib/shared/data/), cukup ada folder bernama lapisan di path-nya.
 String? _layer(String path) {
   final parts = path.split('/');
-  for (final layer in const ['domain', 'data', 'presentation']) {
+  if (_feature(path) != null) {
+    return parts.length > 3 && _layers.contains(parts[2]) ? parts[2] : null;
+  }
+  for (final layer in _layers) {
     if (parts.contains(layer)) return layer;
   }
   return null;

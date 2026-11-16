@@ -52,19 +52,25 @@ lib/
   main.dart                 Titik awal aplikasi
   app/
     env.dart                Konfigurasi dari env/*.json
+    providers.dart          COMPOSITION ROOT: provider lintas fitur (lihat di bawah)
     router.dart             DAFTAR SEMUA HALAMAN (satu tempat)
     main_shell.dart         Menu bawah; tab menyesuaikan kemampuan pengguna
     app.dart                MaterialApp + pemicu sinkron otomatis
     theme.dart              Warna (AppColors) & gaya teks (AppText)
   core/
-    api_client.dart         Dio: token Bearer, refresh otomatis, ApiException
+    domain/                 Result (Ok/Err) & Failure — Dart murni
+    data/guard.dart         guard(): exception → Failure (satu-satunya tempat)
+    api_client.dart         Dio (dioProvider): token Bearer, refresh otomatis
     token_storage.dart      Token di secure storage
     local_db.dart           SQLite: antrean absen + cache offline (cachedFetch)
     connectivity.dart       Status online/offline
     formatters.dart         Format tanggal, jam, rupiah (Fmt)
     platform/               Identitas HP & cek integritas (root, emulator)
   mock/                     SERVER MOCKUP — satu file per fitur
-  shared/widgets/           Komponen UI umum (AppCard, AppButton, StatusPill, ...)
+  shared/                   Dipakai >1 fitur
+    widgets/                Komponen UI umum (AppCard, AppButton, StatusPill, AsyncView, ...)
+    labels/                 Teks tampilan entity milik bersama (mis. LeaveRequest)
+    data/                   Mapper JSON entity milik bersama
   features/
     auth/                   Login, sesi, kemampuan pengguna
     home/                   Beranda
@@ -78,23 +84,74 @@ lib/
     payroll/ overtime/ leave/ field_duty/ approval/ organization/   (tahap 2)
 ```
 
-Setiap fitur memakai pola yang sama:
+### Arsitektur: Domain – Data – Presentation
+
+Setiap fitur terdiri dari tiga lapisan dengan nama file yang sama
+(contoh lengkap: `features/leave/`):
 
 ```
 features/<fitur>/
-  <fitur>_models.dart   Model data + fromJson (ditulis tangan, tanpa code-gen)
-  <fitur>_api.dart      Fungsi pemanggil API + FutureProvider
-  screens/              Layar
+  domain/                         Dart murni: tanpa Flutter, Dio, Riverpod, JSON
+    <fitur>_entities.dart         Entity (class biasa, ditulis tangan)
+    <fitur>_repository.dart       Kontrak repository; semua method → Future<Result<T>>
+    usecases/                     Aturan bisnis (hanya bila ada, lihat bagian 5)
+  data/
+    <fitur>_mapper.dart           JSON ⇄ entity (satu-satunya tempat nama kolom API)
+    <fitur>_remote_data_source.dart  Panggilan Dio (+ cachedFetch); boleh melempar exception
+    <fitur>_repository_impl.dart  Implementasi repository: tiap method = guard(...)
+                                  + provider DI (<fitur>RepositoryProvider)
+  presentation/
+    <fitur>_providers.dart        FutureProvider / Notifier / aksi untuk layar
+    <fitur>_labels.dart           Teks tampilan (extension pada entity/enum)
+    screens/                      Layar
+    widgets/                      Widget khusus fitur
 ```
 
-Tidak ada *code generation* (freezed / riverpod_generator / drift). Semua kode
-yang dijalankan bisa dibaca dan diubah langsung.
+Aturan lapisan (diperiksa `dart run tool/check_imports.dart`):
+
+1. `domain/` hanya boleh import `dart:*`, paket Dart murni yang diizinkan
+   (`latlong2`), dan file `domain/` lain (termasuk `lib/core/domain/`).
+2. Sebuah fitur hanya boleh import `domain/` milik fitur lain. Butuh provider
+   atau implementasi fitur lain → ambil lewat `lib/app/providers.dart`.
+3. `data/` tidak boleh import `presentation/`.
+4. Isi `features/<fitur>/` hanya folder `domain/`, `data/`, `presentation/`.
+
+**Result & Failure.** Repository tidak pernah melempar exception: semua
+kegagalan dibungkus `Err(Failure)` oleh `guard()` (`lib/core/data/guard.dart`).
+Jenis `Failure`: `NetworkFailure`, `UnauthorizedFailure`, `ServerFailure`
+(pesan & kode dari backend), `ValidationFailure` (dari use case),
+`UnexpectedFailure`. Di layar:
+
+```dart
+switch (await ref.read(leaveActionsProvider).submit(isian)) {
+  case Ok():                  showMessage(context, 'Pengajuan terkirim.');
+  case Err(:final failure):   showMessage(context, failure.message, error: true);
+}
+```
+
+Di `FutureProvider` pakai `(await repo.xxx()).valueOrThrow`; `AsyncView`
+menampilkan pesan `Failure` beserta tombol coba lagi.
+
+**`lib/app/providers.dart` (composition root).** Tempat merangkai provider
+lintas fitur: sesi login (`sessionProvider`, `currentUserProvider`), antrean
+absen (`queueProvider`), jadwal (`sharedScheduleRepositoryProvider`), pengingat
+(`reminderSchedulerProvider`), GPS, sinkron, dsb. File di `lib/app/` boleh
+import lapisan mana pun; fitur pemakai cukup import file ini + `domain/` fitur
+pemilik. Di tes, provider ini di-*override* seperti provider lain.
+
+**`lib/shared/`** berisi kode yang dipakai lebih dari satu fitur tapi bukan
+domain: widget umum, label & mapper entity milik bersama (mis. `LeaveRequest`
+dipakai fitur izin & cuti dan persetujuan).
+
+Tidak ada *code generation* (freezed / riverpod_generator / drift / get_it).
+DI dan state memakai Riverpod biasa. Semua kode yang dijalankan bisa dibaca
+dan diubah langsung.
 
 ---
 
 ## 3. Alur penting
 
-**Login** → `AuthApi.login` simpan token → `sessionProvider` berubah → `router.dart`
+**Login** → `sessionProvider.notifier.login` (use case `Login`) simpan token → `sessionProvider` berubah → `router.dart`
 mengarahkan ke `/home`. Saat access token habis (401), `api_client.dart` menukar
 refresh token lalu mengulang request. Jika refresh gagal → kembali ke login dengan
 pesan "absen tertunda tetap aman".
@@ -137,12 +194,44 @@ Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
 | Ganti ikon aplikasi | ekspor ulang dari FigCraft (halaman "App Icon – Final V6", hasil di `design/app-icon/`), lalu salin: `AppIcon-iOS-1024.png` → `assets/icon/icon.png`, `AppIcon-Android-Adaptive-Foreground.png` → `assets/icon/icon_foreground.png`, `AppIcon-Android-Adaptive-Background.png` → `assets/icon/icon_background.png`; jalankan `dart run flutter_launcher_icons` |
 | Ganti logo di dalam aplikasi | mark Mestakara (belah ketupat) ada di `assets/images/mestakara_mark.png`, dipakai di login & splash. Gambar splash native (`assets/splash/`) juga berisi mark ini; jika diganti, buat ulang gambarnya lalu `dart run flutter_native_splash:create`. Ikon notifikasi (siluet putih) ada di `android/app/src/main/res/drawable-*/ic_notification.png` |
 | Warna ikon status bar | aplikasi edge-to-edge (`main.dart`); ikon status bar & bar navigasi otomatis: ikon putih di atas `GreenHeader`/`DarkSurface`, gelap di tempat lain (`AppStatusBar` di `lib/app/theme.dart`). Kartu gelap baru → bungkus dengan `DarkSurface` |
-| Tambah halaman | buat layar di `features/<fitur>/screens/`, lalu tambah `GoRoute` di `lib/app/router.dart` |
-| Tambah menu di Beranda | `_services()` di `lib/features/home/home_screen.dart` |
+| Tambah halaman | buat layar di `features/<fitur>/presentation/screens/`, lalu tambah `GoRoute` di `lib/app/router.dart` |
+| Tambah menu di Beranda | aturan tampil: `homeServices()` di `lib/features/home/domain/usecases/service_menu.dart`; teks, ikon, warna, tujuan: `HomeServiceLabels` di `lib/features/home/presentation/home_labels.dart` |
 | Ubah tab menu bawah | `_tabsFor()` di `lib/app/main_shell.dart` |
-| Tambah field dari API | model `<fitur>_models.dart` (`fromJson`) + mockup `mock_<fitur>.dart` |
-| Ubah aturan cek area | `LocationsApi.checkArea` di `features/locations/locations_api.dart` |
+| Tambah field dari API | entity `domain/<fitur>_entities.dart` + `data/<fitur>_mapper.dart` + mockup `mock_<fitur>.dart` |
+| Ubah aturan cek area | `checkArea()` di `features/locations/domain/usecases/check_area.dart` |
 | Tambah kolom SQLite | `lib/core/local_db.dart` (naikkan `_version`, tulis `_onUpgrade`) |
+
+### Kapan membuat use case
+
+Buat file di `domain/usecases/` **hanya** bila ada aturan bisnis: validasi
+sebelum kirim (`SubmitLeaveRequest`, `RecordOvertime`), alur beberapa langkah
+(`SubmitClock`, `SyncQueue`), atau keputusan murni yang perlu dites
+(`checkArea`, `homeServices`, `clockAction`). Aturan murni cukup berupa fungsi
+top-level. Use case yang hanya meneruskan panggilan ke repository **tidak**
+dibuat; provider memanggil repository langsung.
+
+### Menambah fitur baru (langkah demi langkah)
+
+1. **Domain** — `features/<fitur>/domain/<fitur>_entities.dart` (entity Dart
+   murni) dan `<fitur>_repository.dart` (`abstract interface class`, tiap method
+   mengembalikan `Future<Result<T>>`).
+2. **Use case** (bila ada aturan, lihat di atas) di `domain/usecases/`.
+3. **Data** — `data/<fitur>_mapper.dart` (fungsi `xxxFromJson` / `xxxToJson`),
+   `data/<fitur>_remote_data_source.dart` (menerima `Dio` lewat konstruktor;
+   pakai `cachedFetch(kunci, ...)` bila harus jalan offline), dan
+   `data/<fitur>_repository_impl.dart` berisi `<fitur>RemoteDataSourceProvider`,
+   `<fitur>RepositoryProvider`, dan implementasi yang membungkus tiap method
+   dengan `guard(...)`.
+4. **Presentation** — `presentation/<fitur>_providers.dart` (FutureProvider
+   dengan `.valueOrThrow`, aksi yang mengembalikan `Result`),
+   `presentation/<fitur>_labels.dart`, lalu `screens/` & `widgets/`.
+5. Butuh data/provider fitur lain? Import `domain/` fitur itu untuk tipenya,
+   dan ambil provider-nya lewat `lib/app/providers.dart` (tambahkan di sana bila
+   belum ada, dengan komentar dipakai oleh siapa).
+6. Daftarkan halaman di `lib/app/router.dart`, tambah endpoint mockup di
+   `lib/mock/mock_<fitur>.dart` dan dokumentasinya di `docs/API-MOBILE.md`.
+7. Tes di `test/features/<fitur>/` (lihat bagian 7), lalu jalankan
+   `flutter analyze`, `dart run tool/check_imports.dart`, dan `flutter test`.
 
 ---
 
@@ -156,7 +245,7 @@ Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
   online lalu disimpan. Agar tersedia sejak awal tanpa internet, letakkan file `.ttf`
   di `assets/google_fonts/` (lihat dokumentasi paket google_fonts).
 - Alamat staging/produksi di `env/staging.json` & `env/prod.json`.
-- Tautan aplikasi absen Tetap/PKWT: `permanentStaffAppUrl` di `lib/features/home/home_widgets.dart`.
+- Tautan aplikasi absen Tetap/PKWT: `permanentStaffAppUrl` di `lib/features/home/presentation/widgets/home_widgets.dart`.
 - Unduh slip PDF (PAY-04): menunggu endpoint PDF + paket `path_provider` & `open_filex`.
 - Unggah lampiran surat tugas dinas luar: saat ini hanya nama file yang dikirim.
 - Membuka lampiran di layar persetujuan; lembur & dinas luar belum masuk daftar persetujuan.
@@ -170,7 +259,21 @@ Sinkron dipicu saat koneksi kembali, aplikasi dibuka, tiap 15 menit, dan tombol
 | Unit & widget | `test/` (struktur mengikuti `lib/`, mock pakai `mocktail`) | `flutter test` |
 | End-to-end Patrol (Dart) | `patrol_test/` | `patrol test -d emulator-5554 --dart-define-from-file=env/dev.json` |
 | Regresi Maestro (YAML, kotak hitam) | `.maestro/` | `maestro test .maestro/` |
-| Aturan import antar-lapisan | `tool/check_imports.dart` | `dart run tool/check_imports.dart` |
+| Aturan import antar-lapisan & struktur fitur | `tool/check_imports.dart` | `dart run tool/check_imports.dart` |
+
+Yang dites per fitur (`test/features/<fitur>/`):
+
+- `data/<fitur>_repository_impl_test.dart` — remote data source di-*mock*
+  (`mocktail`): berhasil → `Ok`, tanpa sinyal → `NetworkFailure`, ditolak
+  server → `ServerFailure` (pesan backend), data rusak → `UnexpectedFailure`.
+- `domain/` — setiap use case / aturan murni, tanpa Flutter.
+- `presentation/` — widget test layar dengan `ProviderScope(overrides: [...])`:
+  ganti `<fitur>RepositoryProvider.overrideWithValue(mock)` dan provider lintas
+  fitur (`currentUserProvider`, `queueProvider`, `isOnlineProvider`, …).
+  Matikan unduhan font dengan `GoogleFonts.config.allowRuntimeFetching = false`.
+
+Sebelum commit: `flutter analyze` (tanpa masalah), `dart run tool/check_imports.dart`
+(kode keluar 0), dan `flutter test` (semua hijau).
 
 - Maestro & Patrol butuh emulator yang menyala dan `adb` di PATH
   (`%LOCALAPPDATA%\Android\Sdk\platform-tools`).

@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../app/theme.dart';
-import '../../core/formatters.dart';
-import '../../shared/widgets/widgets.dart';
-import '../attendance/domain/attendance_entities.dart';
-import '../auth/domain/auth_entities.dart';
-import 'home_api.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../attendance/domain/attendance_entities.dart';
+import '../../../auth/domain/auth_entities.dart';
+import '../../domain/home_entities.dart';
+import '../../domain/usecases/home_rules.dart';
+import '../../domain/usecases/service_menu.dart';
+import '../home_labels.dart';
+import '../home_providers.dart';
 
 /// Alamat aplikasi absen khusus Karyawan Tetap/PKWT (HOME-04).
 /// TODO: ganti dengan tautan Play Store / deep link aplikasi yang benar.
@@ -42,7 +46,7 @@ class HomeHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(Fmt.greeting(DateTime.now()), style: AppText.custom(13, FontWeight.w400, white70)),
+                  Text(dayPartOf(DateTime.now()).greeting, style: AppText.custom(13, FontWeight.w400, white70)),
                   Text(user.name, style: AppText.custom(18, FontWeight.w700, Colors.white)),
                   Text(
                     '${user.positionName} · ${user.subUnitName}',
@@ -311,24 +315,11 @@ class MonthRecap extends ConsumerWidget {
   }
 }
 
-/// Satu pintasan di menu Layanan.
-class ServiceItem {
-  const ServiceItem(this.label, this.icon, this.tone, this.path, {this.push = false});
-
-  final String label;
-  final IconData icon;
-  final Tone tone;
-  final String path;
-
-  /// true = buka di atas beranda (bisa kembali). false = pindah tab.
-  final bool push;
-}
-
 /// Grid 4 kolom menu Layanan (HOME-07).
 class ServiceGrid extends StatelessWidget {
   const ServiceGrid({super.key, required this.items});
 
-  final List<ServiceItem> items;
+  final List<HomeService> items;
 
   @override
   Widget build(BuildContext context) {

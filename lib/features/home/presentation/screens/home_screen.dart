@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme.dart';
-import '../../core/connectivity.dart';
-import '../../shared/widgets/widgets.dart';
-import '../attendance/domain/attendance_entities.dart';
-import '../auth/domain/auth_entities.dart';
-import '../../app/providers.dart';
-import 'home_api.dart';
-import 'home_widgets.dart';
+import '../../../../app/providers.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/connectivity.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../attendance/domain/attendance_entities.dart';
+import '../../../auth/domain/auth_entities.dart';
+import '../../domain/usecases/home_rules.dart';
+import '../../domain/usecases/service_menu.dart';
+import '../home_labels.dart';
+import '../home_providers.dart';
+import '../widgets/home_widgets.dart';
 
 /// BERANDA (PRD 4.2). Isi layar tergantung kemampuan pengguna:
 ///
@@ -28,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
     final caps = user.capabilities;
     final online = ref.watch(isOnlineProvider).isOnline;
     final queue = ref.watch(queueProvider).value ?? [];
-    final unsent = queue.where((e) => e.status != QueueStatus.rejected).toList();
+    final unsent = unsentOf(queue);
 
     // Pasang pengingat absen dari jadwal (hasilnya tidak ditampilkan).
     if (caps.canClockSelf) ref.watch(shiftRemindersProvider);
@@ -41,14 +44,11 @@ class HomeScreen extends ConsumerWidget {
     }
 
     // Kartu utama sesuai jenis pengguna.
-    final Widget mainCard;
-    if (caps.canClockSelf) {
-      mainCard = SelfClockCard(online: online);
-    } else if (caps.canClockForSubordinates) {
-      mainCard = const SupervisorCard();
-    } else {
-      mainCard = NoAttendanceCard(user: user);
-    }
+    final mainCard = switch (homeModeOf(caps)) {
+      HomeMode.selfClock => SelfClockCard(online: online),
+      HomeMode.supervisor => const SupervisorCard(),
+      HomeMode.noAttendance => NoAttendanceCard(user: user),
+    };
 
     return RefreshIndicator(
       onRefresh: refresh,
@@ -84,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                   if (unsent.isNotEmpty) PendingBanner(items: unsent),
                   if (caps.canClockSelf) MonthRecap(unsentCount: unsent.length),
                   const SectionHeader('Layanan'),
-                  ServiceGrid(items: _services(caps)),
+                  ServiceGrid(items: homeServices(caps)),
                   if (caps.canClockSelf) ...[
                     SectionHeader(
                       'Jadwal Minggu Ini',
@@ -113,34 +113,6 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
-
-  /// Daftar pintasan menu Layanan sesuai kemampuan (HOME-07).
-  List<ServiceItem> _services(Capabilities c) {
-    final items = <ServiceItem>[
-      if (c.canClockForSubordinates)
-        const ServiceItem('Absenkan Bawahan', Icons.groups_outlined, Tone.green, '/proxy', push: true),
-      if (c.canClockSelf) ...const [
-        ServiceItem('Riwayat Absensi', Icons.history, Tone.green, '/history'),
-        ServiceItem('Jadwal Shift', Icons.calendar_today_outlined, Tone.blue, '/schedule'),
-      ],
-      if (!c.canClockSelf)
-        const ServiceItem('Absen Dicatat', Icons.fact_check_outlined, Tone.blue, '/recorded'),
-      const ServiceItem('Absen Tertunda', Icons.cloud_upload_outlined, Tone.orange, '/pending', push: true),
-      // Tahap 2
-      if (c.canSelfService) ...const [
-        ServiceItem('Izin & Cuti', Icons.description_outlined, Tone.blue, '/leave', push: true),
-        ServiceItem('Lembur', Icons.timer_outlined, Tone.orange, '/overtime', push: true),
-        ServiceItem('Slip Upah', Icons.account_balance_wallet_outlined, Tone.green, '/payslips'),
-      ],
-      if (c.canApprove)
-        const ServiceItem('Persetujuan', Icons.assignment_turned_in_outlined, Tone.indigo, '/approvals', push: true),
-    ];
-    // "Profil & Akun" hanya bila masih ada tempat (maks 8 ikon, 2 baris).
-    if (items.length < 8) {
-      items.add(const ServiceItem('Profil & Akun', Icons.person_outline, Tone.indigo, '/profile'));
-    }
-    return items;
-  }
 }
 
 /// Kartu jam + tombol absen untuk karyawan Casual (HOME-01, HOME-02).
@@ -162,8 +134,8 @@ class SelfClockCard extends ConsumerWidget {
         value: today,
         onRetry: () => ref.invalidate(todayProvider),
         builder: (t) {
-          final done = t.clockIn != null && t.clockOut != null;
-          final nextIsIn = t.clockIn == null;
+          final action = todayClockAction(t);
+          final nextIsIn = action == TodayClockAction.clockIn;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,9 +162,9 @@ class SelfClockCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              if (t.shift == null)
+              if (action == TodayClockAction.dayOff)
                 const AppButton(label: 'Hari ini libur', icon: Icons.event_busy, onPressed: null)
-              else if (done)
+              else if (action == TodayClockAction.done)
                 const AppButton(label: 'Absen hari ini selesai', icon: Icons.check, onPressed: null)
               else
                 AppButton(

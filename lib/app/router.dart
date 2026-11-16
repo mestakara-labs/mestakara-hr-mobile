@@ -16,7 +16,7 @@ import '../features/attendance/presentation/screens/pending_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/auth/presentation/auth_providers.dart';
-import '../features/home/home_screen.dart';
+import '../features/home/presentation/screens/home_screen.dart';
 import '../features/leave/presentation/screens/leave_request_screen.dart';
 import '../features/leave/presentation/screens/leave_screen.dart';
 import '../features/leave/presentation/screens/permit_request_screen.dart';
