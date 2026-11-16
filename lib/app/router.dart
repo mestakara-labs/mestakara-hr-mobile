@@ -28,11 +28,11 @@ import '../features/payroll/presentation/screens/payslips_screen.dart';
 import '../features/profile/presentation/screens/change_password_screen.dart';
 import '../features/profile/presentation/screens/personal_data_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
-import '../features/proxy_attendance/proxy_models.dart';
-import '../features/proxy_attendance/screens/proxy_confirm_screen.dart';
-import '../features/proxy_attendance/screens/proxy_result_screen.dart';
-import '../features/proxy_attendance/screens/recorded_events_screen.dart';
-import '../features/proxy_attendance/screens/select_subordinates_screen.dart';
+import '../features/proxy_attendance/domain/proxy_attendance_entities.dart';
+import '../features/proxy_attendance/presentation/screens/proxy_confirm_screen.dart';
+import '../features/proxy_attendance/presentation/screens/proxy_result_screen.dart';
+import '../features/proxy_attendance/presentation/screens/recorded_events_screen.dart';
+import '../features/proxy_attendance/presentation/screens/select_subordinates_screen.dart';
 import '../features/schedule/presentation/screens/schedule_screen.dart';
 import 'main_shell.dart';
 

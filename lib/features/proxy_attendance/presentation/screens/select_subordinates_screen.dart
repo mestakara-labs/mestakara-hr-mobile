@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/api_client.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../proxy_api.dart';
-import '../proxy_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/proxy_attendance_entities.dart';
+import '../../domain/usecases/subordinate_selection.dart';
+import '../proxy_attendance_labels.dart';
+import '../proxy_attendance_providers.dart';
 
 /// Layar "Absenkan Bawahan / Pilih Bawahan" (PROXY-01, 02, 05, 12).
 ///
@@ -17,17 +20,17 @@ import '../proxy_models.dart';
 ///  2. Gulir ke bawah → muat halaman berikutnya.
 ///  3. Atasan mencentang satu atau beberapa bawahan.
 ///  4. "Lanjut" → layar konfirmasi (/proxy/confirm) membawa bawahan terpilih.
-class SelectSubordinatesScreen extends StatefulWidget {
+class SelectSubordinatesScreen extends ConsumerStatefulWidget {
   const SelectSubordinatesScreen({super.key, this.asTab = false});
 
   /// true jika tampil sebagai tab "Bawahan" (tanpa tombol kembali).
   final bool asTab;
 
   @override
-  State<SelectSubordinatesScreen> createState() => _SelectSubordinatesScreenState();
+  ConsumerState<SelectSubordinatesScreen> createState() => _SelectSubordinatesScreenState();
 }
 
-class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
+class _SelectSubordinatesScreenState extends ConsumerState<SelectSubordinatesScreen> {
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
   Timer? _searchDelay;
@@ -35,15 +38,14 @@ class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
   SubordinateFilter _filter = SubordinateFilter.notClockedIn;
   final List<Subordinate> _items = [];
   final Map<String, Subordinate> _selected = {};
-  Map<String, int> _counts = {};
+  Map<SubordinateFilter, int> _counts = {};
   int _page = 0;
   bool _hasMore = true;
   bool _loading = false;
   String? _error;
 
   /// Jenis absen yang relevan untuk filter saat ini.
-  String get _eventType =>
-      _filter == SubordinateFilter.notClockedOut ? 'clock_out' : 'clock_in';
+  ProxyEventType get _eventType => eventTypeForFilter(_filter);
 
   @override
   void initState() {
@@ -76,23 +78,24 @@ class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
-    try {
-      final result = await ProxyApi.subordinates(
-        filter: _filter,
-        search: _searchCtrl.text.trim(),
-        page: _page + 1,
-      );
-      setState(() {
-        _items.addAll(result.items);
-        _page = result.currentPage;
-        _hasMore = result.hasMore;
-        _counts = result.counts;
-      });
-    } catch (e) {
-      setState(() => _error = ApiException.from(e).message);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    final result = await ref.read(proxyAttendanceActionsProvider).subordinates(
+      filter: _filter,
+      search: _searchCtrl.text.trim(),
+      page: _page + 1,
+    );
+    if (!mounted) return;
+    setState(() {
+      switch (result) {
+        case Ok(value: final page):
+          _items.addAll(page.items);
+          _page = page.currentPage;
+          _hasMore = page.hasMore;
+          _counts = page.counts;
+        case Err(:final failure):
+          _error = failure.message;
+      }
+      _loading = false;
+    });
   }
 
   void _onSearchChanged(String _) {
@@ -112,7 +115,7 @@ class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
 
   void _selectAll() {
     setState(() {
-      for (final s in _items.where((s) => !s.isDoneFor(_eventType))) {
+      for (final s in selectableSubordinates(_items, _eventType)) {
         _selected[s.id] = s;
       }
     });
@@ -148,7 +151,7 @@ class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
             child: FilterPills<SubordinateFilter>(
               options: {
                 for (final f in SubordinateFilter.values)
-                  f: '${f.label} · ${_counts[f.apiValue] ?? 0}',
+                  f: '${f.label} · ${_counts[f] ?? 0}',
               },
               selected: _filter,
               onSelected: (f) {
@@ -237,7 +240,7 @@ class _SelectSubordinatesScreenState extends State<SelectSubordinatesScreen> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    final total = _counts[_filter.apiValue] ?? _items.length;
+    final total = _counts[_filter] ?? _items.length;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Center(
@@ -262,7 +265,7 @@ class _SubordinateTile extends StatelessWidget {
   });
 
   final Subordinate subordinate;
-  final String eventType;
+  final ProxyEventType eventType;
   final bool selected;
   final VoidCallback onTap;
 
@@ -270,7 +273,7 @@ class _SubordinateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = subordinate;
     final done = s.isDoneFor(eventType);
-    final clock = eventType == 'clock_in' ? s.clockIn : s.clockOut;
+    final clock = s.clockFor(eventType);
 
     return AppCard(
       onTap: done ? null : onTap,
@@ -301,7 +304,7 @@ class _SubordinateTile extends StatelessWidget {
           ),
           if (done)
             Text(
-              '${eventType == 'clock_in' ? 'Masuk' : 'Pulang'} ${Fmt.time(clock!.time)}',
+              '${eventType.label} ${Fmt.time(clock!.time)}',
               style: AppText.custom(11, FontWeight.w600, AppColors.primary),
             )
           else

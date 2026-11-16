@@ -1,42 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../proxy_models.dart';
-
-/// Status hasil absen satu bawahan.
-enum ProxyItemStatus {
-  accepted, // diterima server
-  rejected, // ditolak server (mis. sudah diabsenkan)
-  waiting, // tersimpan di HP, menunggu sinyal
-}
-
-class ProxyResultItem {
-  const ProxyResultItem({required this.subordinate, required this.status, this.message});
-
-  final Subordinate subordinate;
-  final ProxyItemStatus status;
-  final String? message; // alasan penolakan dari server
-}
-
-/// Data hasil absen bawahan yang dikirim ke layar ini.
-class ProxyOutcome {
-  const ProxyOutcome({
-    required this.eventType,
-    required this.time,
-    required this.accuracyM,
-    required this.items,
-  });
-
-  final String eventType;
-  final DateTime time;
-  final double accuracyM;
-  final List<ProxyResultItem> items;
-
-  int count(ProxyItemStatus s) => items.where((i) => i.status == s).length;
-}
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/proxy_attendance_entities.dart';
+import '../proxy_attendance_labels.dart';
 
 /// Layar "Absenkan Bawahan / Hasil per Bawahan" (PROXY-10).
 class ProxyResultScreen extends StatelessWidget {
@@ -46,7 +15,7 @@ class ProxyResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeLabel = outcome.eventType == 'clock_in' ? 'Masuk' : 'Pulang';
+    final typeLabel = outcome.eventType.label;
     final accepted = outcome.count(ProxyItemStatus.accepted);
     final rejected = outcome.count(ProxyItemStatus.rejected);
     final waiting = outcome.count(ProxyItemStatus.waiting);

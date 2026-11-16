@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/formatters.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../proxy_api.dart';
-import '../proxy_models.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/formatters.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../domain/proxy_attendance_entities.dart';
+import '../proxy_attendance_labels.dart';
+import '../proxy_attendance_providers.dart';
 
 /// Layar "Absen yang Saya Catat" (HIST-03): absen bawahan yang dicatat
 /// atasan ini hari ini, termasuk yang masih menunggu sinyal atau ditolak.
@@ -56,7 +57,7 @@ class RecordedEventsScreen extends ConsumerWidget {
   }
 
   Widget _content(List<RecordedEvent> items) {
-    int count(String status) => items.where((e) => e.status == status).length;
+    int count(RecordedStatus status) => items.where((e) => e.status == status).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,8 +71,9 @@ class RecordedEventsScreen extends ConsumerWidget {
               Text('${items.length} absen dicatat', style: AppText.display(26)),
               const SizedBox(height: 6),
               Text(
-                '${count('accepted')} terkirim · ${count('pending')} menunggu sinyal · '
-                '${count('rejected')} ditolak',
+                '${count(RecordedStatus.accepted)} terkirim · '
+                '${count(RecordedStatus.pending)} menunggu sinyal · '
+                '${count(RecordedStatus.rejected)} ditolak',
                 style: AppText.caption,
               ),
             ],
@@ -87,11 +89,11 @@ class RecordedEventsScreen extends ConsumerWidget {
   Widget _tile(RecordedEvent e) {
     final type = e.isClockIn ? 'Masuk' : 'Pulang';
     final (tone, badge, detail) = switch (e.status) {
-      'pending' => (Tone.orange, 'Menunggu', '$type ${Fmt.time(e.time)} · offline · jam HP'),
-      'rejected' => (Tone.red, 'Ditolak', '$type ${Fmt.time(e.time)} · ditolak: ${e.message ?? '-'}'),
-      _ => (Tone.green, 'Berhasil', '$type ${Fmt.time(e.time)} · GPS Anda · terkirim'),
+      RecordedStatus.pending => (Tone.orange, 'Menunggu', '$type ${Fmt.time(e.time)} · offline · jam HP'),
+      RecordedStatus.rejected => (Tone.red, 'Ditolak', '$type ${Fmt.time(e.time)} · ditolak: ${e.message ?? '-'}'),
+      RecordedStatus.accepted => (Tone.green, 'Berhasil', '$type ${Fmt.time(e.time)} · GPS Anda · terkirim'),
     };
-    final isRejected = e.status == 'rejected';
+    final isRejected = e.status == RecordedStatus.rejected;
 
     return AppCard(
       padding: const EdgeInsets.all(14),

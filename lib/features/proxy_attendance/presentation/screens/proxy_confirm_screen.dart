@@ -3,25 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:uuid/uuid.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/connectivity.dart';
-import '../../../core/formatters.dart';
-import '../../../core/platform/device_identity.dart';
-import '../../../core/platform/device_integrity.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../../attendance/attendance_queue.dart';
-import '../../attendance/sync_service.dart';
-import '../../../app/providers.dart';
-import '../../locations/data/gps_service.dart';
-import '../../locations/domain/location_entities.dart';
-import '../../schedule/data/schedule_repository_impl.dart';
-import '../../schedule/domain/schedule_entities.dart';
-import '../../schedule/presentation/schedule_labels.dart';
-import '../proxy_models.dart';
-import 'proxy_map.dart';
-import 'proxy_result_screen.dart';
+import '../../../../app/providers.dart';
+import '../../../../app/theme.dart';
+import '../../../../core/connectivity.dart';
+import '../../../../core/domain/result.dart';
+import '../../../../core/formatters.dart';
+import '../../../../core/platform/device_integrity.dart';
+import '../../../../shared/schedule_labels.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../../../locations/domain/location_entities.dart';
+import '../../../schedule/domain/schedule_entities.dart';
+import '../../domain/proxy_attendance_entities.dart';
+import '../../domain/usecases/attendance_window.dart';
+import '../../domain/usecases/subordinate_selection.dart';
+import '../proxy_attendance_labels.dart';
+import '../proxy_attendance_providers.dart';
+import '../widgets/proxy_map.dart';
 
 /// Layar "Absenkan Bawahan / Konfirmasi (GPS Atasan)" (PRD 7.4).
 ///
@@ -42,7 +40,7 @@ class ProxyConfirmScreen extends ConsumerStatefulWidget {
 }
 
 class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
-  late String _eventType;
+  late ProxyEventType _eventType;
   IntegrityResult _integrity = IntegrityResult.safe;
   GpsFix? _fix;
   String _gpsStatus = 'Mencari GPS terbaik…';
@@ -57,7 +55,7 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
   void initState() {
     super.initState();
     // Default: masuk bila ada bawahan yang belum absen masuk.
-    _eventType = widget.subordinates.any((s) => s.clockIn == null) ? 'clock_in' : 'clock_out';
+    _eventType = defaultEventType(widget.subordinates);
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _now = DateTime.now()));
     _prepare();
   }
@@ -81,11 +79,11 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
 
     // 2. GPS satu kali (titik terbaik dari beberapa sampel).
     try {
-      final fix = await GpsService.bestFix(
+      final fix = await ref.read(gpsBestFixProvider)(
         onProgress: (done, latest) {
           if (mounted) {
             setState(() => _gpsStatus =
-                'Titik $done dari ${GpsService.samples} · akurasi ${latest.accuracyM.round()} m');
+                'Titik $done dari $gpsSamples · akurasi ${latest.accuracyM.round()} m');
           }
         },
       );
@@ -98,7 +96,7 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
 
     // 3. Jendela absen hari ini & status koneksi.
     // Gagal (mis. belum ada cache jadwal) → null.
-    _today = (await ref.read(scheduleRepositoryProvider).day(DateTime.now())).valueOrNull;
+    _today = (await ref.read(sharedScheduleRepositoryProvider).day(DateTime.now())).valueOrNull;
     _online = await checkOnline();
     if (mounted) setState(() {});
   }
@@ -112,62 +110,25 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
     if (fix == null) return;
     setState(() => _submitting = true);
 
-    final user = ref.read(currentUserProvider);
-    final deviceId = await DeviceIdentity.deviceId();
-    final online = await checkOnline();
-    final now = DateTime.now();
-    final typeLabel = _eventType == 'clock_in' ? 'Masuk' : 'Pulang';
-    final ids = <String, Subordinate>{};
-
-    // Satu absen per bawahan, masing-masing dengan UUID sendiri.
+    // Satu absen per bawahan, masing-masing dengan UUID sendiri, disimpan ke
+    // antrean HP lalu langsung dicoba kirim (lihat SubmitProxyAttendance).
     // Tanpa mood & curhat (MOOD-07).
-    for (final s in widget.subordinates) {
-      final id = const Uuid().v4();
-      ids[id] = s;
-      await AttendanceQueue.add(QueuedEvent(
-        id: id,
-        userId: user.id,
-        kind: 'proxy',
-        eventType: _eventType,
-        deviceTime: now,
-        title: s.name,
-        subtitle: '$typeLabel · oleh atasan',
-        payload: {
-          'id': id,
-          'employee_id': s.id,
-          'employee_name': s.name, // untuk tampilan di layar Absen Tertunda
-          'event_type': _eventType,
-          'device_time': now.toUtc().toIso8601String(),
-          'latitude': fix.latitude,
-          'longitude': fix.longitude,
-          'accuracy_m': fix.accuracyM,
-          'device_id': deviceId,
-          'is_offline': !online,
-          'integrity': _integrity.toJson(),
-        },
-      ));
-    }
-
-    final results = await SyncService.syncNow();
-
-    final outcome = ProxyOutcome(
+    final result = await ref.read(proxyAttendanceActionsProvider).submit(
+      subordinates: widget.subordinates,
       eventType: _eventType,
-      time: now,
+      latitude: fix.latitude,
+      longitude: fix.longitude,
       accuracyM: fix.accuracyM,
-      items: [
-        for (final entry in ids.entries)
-          ProxyResultItem(
-            subordinate: entry.value,
-            status: switch (results[entry.key]) {
-              null => ProxyItemStatus.waiting,
-              final r when r.accepted => ProxyItemStatus.accepted,
-              _ => ProxyItemStatus.rejected,
-            },
-            message: results[entry.key]?.message,
-          ),
-      ],
+      integrity: _integrity.toJson(),
     );
-    if (mounted) context.pushReplacement('/proxy/result', extra: outcome);
+    if (!mounted) return;
+    switch (result) {
+      case Ok(value: final outcome):
+        context.pushReplacement('/proxy/result', extra: outcome);
+      case Err(:final failure):
+        setState(() => _submitting = false);
+        showMessage(context, failure.message, error: true);
+    }
   }
 
   @override
@@ -277,7 +238,7 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
                   AppButton(
                     label: _fix == null
                         ? 'Mengambil lokasi…'
-                        : 'Absenkan ${_eventType == 'clock_in' ? 'Masuk' : 'Pulang'} ($count)',
+                        : 'Absenkan ${_eventType.label} ($count)',
                     icon: Icons.how_to_reg_outlined,
                     loading: _submitting,
                     onPressed: ready ? _submit : null,
@@ -334,7 +295,7 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
 
   /// Pilihan Absen Masuk / Absen Pulang.
   Widget _typeToggle() {
-    Widget option(String type, String label) {
+    Widget option(ProxyEventType type, String label) {
       final active = _eventType == type;
       return Expanded(
         child: GestureDetector(
@@ -358,7 +319,12 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [option('clock_in', 'Absen Masuk'), option('clock_out', 'Absen Pulang')]),
+      child: Row(
+        children: [
+          option(ProxyEventType.clockIn, 'Absen Masuk'),
+          option(ProxyEventType.clockOut, 'Absen Pulang'),
+        ],
+      ),
     );
   }
 
@@ -380,15 +346,13 @@ class _ProxyConfirmScreenState extends ConsumerState<ProxyConfirmScreen> {
   Widget _details() {
     final user = ref.watch(currentUserProvider);
     final names = widget.subordinates.map((s) => s.shortName).join(', ');
-    final isIn = _eventType == 'clock_in';
+    final isIn = _eventType.isClockIn;
     final day = _today;
 
     // Jendela absen tetap berlaku untuk absen oleh atasan (PROXY-13).
     String window = 'Tidak ada jadwal hari ini';
-    if (day != null && !day.isOff) {
-      final open = day.at(isIn ? day.checkinOpen : day.checkoutOpen);
-      final close = day.at(isIn ? day.checkinClose : day.checkoutClose);
-      final inside = open != null && close != null && !_now.isBefore(open) && !_now.isAfter(close);
+    final inside = isInsideAttendanceWindow(day, _eventType, _now);
+    if (day != null && inside != null) {
       window = '${isIn ? day.checkinWindow : day.checkoutWindow} · ${inside ? 'berlaku' : 'di luar jendela'}';
     }
 
