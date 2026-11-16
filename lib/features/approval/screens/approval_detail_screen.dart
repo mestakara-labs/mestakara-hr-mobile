@@ -6,7 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/api_client.dart';
 import '../../../core/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/session.dart';
+import '../../../app/providers.dart';
 import '../../leave/presentation/leave_labels.dart';
 import '../../leave/presentation/widgets/leave_widgets.dart';
 import '../approval_api.dart';

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/auth/auth_models.dart';
-import '../features/auth/session.dart';
+import '../features/auth/domain/auth_entities.dart';
+import '../features/auth/presentation/auth_providers.dart';
 import 'theme.dart';
 
 /// Satu tab di menu bawah.

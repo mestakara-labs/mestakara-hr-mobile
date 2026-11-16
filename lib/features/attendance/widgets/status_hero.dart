@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/formatters.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/auth_models.dart';
+import '../../auth/domain/auth_entities.dart';
 
 /// Kerangka layar status besar (Absen Berhasil / Tersimpan / Diblokir):
 /// header berwarna dengan ikon bulat, judul kecil, judul besar, keterangan;
@@ -85,7 +86,7 @@ class PersonDetailCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              InitialsAvatar(user.initials, size: 48, solidOrange: true),
+              InitialsAvatar(Fmt.initials(user.name), size: 48, solidOrange: true),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

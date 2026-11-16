@@ -7,8 +7,8 @@ import '../../../../app/theme.dart';
 import '../../../../core/formatters.dart';
 import '../../../../mock/mock_db.dart';
 import '../../../../shared/widgets/widgets.dart';
-import '../../../auth/auth_models.dart';
-import '../../../auth/session.dart';
+import '../../../auth/domain/auth_entities.dart';
+import '../../../../app/providers.dart';
 
 /// Layar "Profil" (tab). Desain: "Profil / Profil & Akun" (tahap 1) dan
 /// "Tahap Berikutnya / Profil Lengkap" (pengguna layanan mandiri).
@@ -163,7 +163,7 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  InitialsAvatar(user.initials, size: 64, solidOrange: true),
+                  InitialsAvatar(Fmt.initials(user.name), size: 64, solidOrange: true),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

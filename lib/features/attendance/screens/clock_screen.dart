@@ -10,7 +10,7 @@ import '../../../core/connectivity.dart';
 import '../../../core/formatters.dart';
 import '../../../core/platform/device_integrity.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/session.dart';
+import '../../../app/providers.dart';
 import '../../field_duty/presentation/field_duty_controller.dart';
 import '../../field_duty/presentation/widgets/field_duty_form.dart';
 import '../../locations/data/gps_service.dart';

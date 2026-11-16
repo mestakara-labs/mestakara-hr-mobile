@@ -3,15 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/env.dart';
-import '../../../app/theme.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../session.dart';
+import '../../../../app/env.dart';
+import '../../../../app/theme.dart';
+import '../../../../shared/widgets/widgets.dart';
+import '../auth_providers.dart';
 
 /// Layar splash (desain: "0. Splash Screen" → "Mestakara HR / Splash").
 ///
 /// Tampil saat aplikasi dibuka, selama SessionController memeriksa sesi
-/// (lihat `_restore()` di session.dart). Router otomatis pindah ke beranda
+/// (lihat `_restore()` di auth_providers.dart). Router otomatis pindah ke beranda
 /// atau login setelah pemeriksaan selesai — minimal 2 detik.
 ///
 /// BINGKAI PERTAMA = SPLASH NATIVE ANDROID/iOS (flutter_native_splash.yaml):

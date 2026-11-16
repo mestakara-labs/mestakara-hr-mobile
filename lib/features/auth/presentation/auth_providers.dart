@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api_client.dart';
-import '../../core/token_storage.dart';
-import '../attendance/attendance_queue.dart';
-import 'auth_api.dart';
-import 'auth_models.dart';
+import '../../../core/api_client.dart';
+import '../../../core/domain/result.dart';
+import '../../attendance/attendance_queue.dart';
+import '../data/auth_repository_impl.dart';
+import '../domain/auth_entities.dart';
+import '../domain/usecases/login.dart';
+import '../domain/usecases/logout.dart';
 
 /// Keadaan sesi login.
+///
+/// Sesi adalah state seluruh aplikasi (router, beranda, absen, profil…),
+/// jadi fitur lain memakainya lewat `lib/app/providers.dart`.
 enum SessionStatus { checking, loggedOut, loggedIn }
 
 /// Langkah saat aplikasi dibuka. Ditampilkan sebagai bar progres + teks
@@ -68,18 +73,16 @@ class SessionController extends Notifier<SessionState> {
     // Tunggu build() selesai dulu; state tidak boleh diubah di dalam build().
     await Future<void>.delayed(Duration.zero);
 
+    final repository = ref.read(authRepositoryProvider);
     final timer = Stopwatch()..start();
     SessionState result = const SessionState(status: SessionStatus.loggedOut);
 
     _setStep(StartupStep.checkingSession);
-    final token = await TokenStorage.readRefreshToken();
-    if (token != null) {
+    if ((await repository.hasSavedSession()).valueOrNull ?? false) {
       _setStep(StartupStep.loadingProfile);
-      try {
-        final user = await AuthApi.me();
+      // Profil gagal dimuat dan tidak ada cache → login ulang.
+      if (await repository.me() case Ok(value: final user)) {
         result = SessionState(status: SessionStatus.loggedIn, user: user);
-      } catch (_) {
-        // Profil gagal dimuat dan tidak ada cache → login ulang.
       }
     }
 
@@ -97,32 +100,39 @@ class SessionController extends Notifier<SessionState> {
   void _setStep(StartupStep step) =>
       state = SessionState(status: SessionStatus.checking, startupStep: step);
 
-  Future<void> login(String login, String password) async {
-    final user = await AuthApi.login(login, password);
-    state = SessionState(status: SessionStatus.loggedIn, user: user);
+  /// Masuk (lihat [Login]). Bila berhasil, router otomatis pindah ke beranda.
+  Future<Result<AppUser>> login(String login, String password) async {
+    final result = await Login(ref.read(authRepositoryProvider))(
+      login: login,
+      password: password,
+    );
+    if (result case Ok(value: final user)) {
+      state = SessionState(status: SessionStatus.loggedIn, user: user);
+    }
+    return result;
   }
 
   /// Muat ulang profil & kemampuan dari server.
+  /// Melempar Failure bila gagal (pemanggil boleh mengabaikannya).
   Future<void> refreshUser() async {
-    final user = await AuthApi.me();
+    final user = (await ref.read(authRepositoryProvider).me()).valueOrThrow;
     state = SessionState(status: SessionStatus.loggedIn, user: user);
   }
 
   /// Logout ditolak bila masih ada absen belum terkirim (AUTH-11).
   /// Mengembalikan jumlah absen tertunda; 0 berarti logout berhasil.
   Future<int> logout() async {
-    final userId = state.user?.id;
-    if (userId != null) {
-      final unsent = await AttendanceQueue.unsentCount(userId);
-      if (unsent > 0) return unsent;
-    }
-    await AuthApi.logout();
+    final unsent = await Logout(
+      ref.read(authRepositoryProvider),
+      unsentCount: AttendanceQueue.unsentCount,
+    )(state.user?.id);
+    if (unsent > 0) return unsent;
     state = const SessionState(status: SessionStatus.loggedOut);
     return 0;
   }
 
   Future<void> _onExpired() async {
-    final userId = await TokenStorage.readUserId();
+    final userId = (await ref.read(authRepositoryProvider).lastUserId()).valueOrNull;
     final unsent = userId == null ? 0 : await AttendanceQueue.unsentCount(userId);
     state = SessionState(
       status: SessionStatus.loggedOut,

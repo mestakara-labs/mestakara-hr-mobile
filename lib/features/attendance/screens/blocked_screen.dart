@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/platform/device_integrity.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../auth/session.dart';
+import '../../../app/providers.dart';
 import '../widgets/status_hero.dart';
 
 /// Layar "Absen Diblokir – Integritas Perangkat" (SEC-01..04).

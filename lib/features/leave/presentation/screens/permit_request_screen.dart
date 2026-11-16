@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/domain/result.dart';
 import '../../../../shared/widgets/widgets.dart';
-import '../../../auth/session.dart';
+import '../../../../app/providers.dart';
 import '../../domain/leave_entities.dart';
 import '../../domain/usecases/submit_leave_request.dart';
 import '../leave_providers.dart';

@@ -6,8 +6,8 @@ import '../../app/theme.dart';
 import '../../core/connectivity.dart';
 import '../../shared/widgets/widgets.dart';
 import '../attendance/attendance_queue.dart';
-import '../auth/auth_models.dart';
-import '../auth/session.dart';
+import '../auth/domain/auth_entities.dart';
+import '../../app/providers.dart';
 import 'home_api.dart';
 import 'home_widgets.dart';
 
