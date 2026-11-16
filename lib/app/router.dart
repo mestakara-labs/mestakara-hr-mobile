@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/platform/device_integrity.dart';
+import '../features/approval/screens/approval_detail_screen.dart';
+import '../features/approval/screens/approvals_screen.dart';
+import '../features/approval/screens/reject_approval_screen.dart';
+import '../features/attendance/screens/blocked_screen.dart';
+import '../features/attendance/screens/clock_result_screen.dart';
+import '../features/attendance/screens/clock_screen.dart';
+import '../features/attendance/screens/history_detail_screen.dart';
+import '../features/attendance/screens/history_screen.dart';
+import '../features/attendance/screens/pending_screen.dart';
+import '../features/auth/screens/login_screen.dart';
+import '../features/auth/screens/splash_screen.dart';
+import '../features/auth/session.dart';
+import '../features/home/home_screen.dart';
+import '../features/leave/screens/leave_request_screen.dart';
+import '../features/leave/screens/leave_screen.dart';
+import '../features/leave/screens/permit_request_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/organization/screens/assignment_history_screen.dart';
+import '../features/organization/screens/work_group_screen.dart';
+import '../features/overtime/screens/overtime_screen.dart';
+import '../features/payroll/screens/payslip_detail_screen.dart';
+import '../features/payroll/screens/payslips_screen.dart';
+import '../features/profile/screens/change_password_screen.dart';
+import '../features/profile/screens/personal_data_screen.dart';
+import '../features/profile/screens/profile_screen.dart';
+import '../features/proxy_attendance/proxy_models.dart';
+import '../features/proxy_attendance/screens/proxy_confirm_screen.dart';
+import '../features/proxy_attendance/screens/proxy_result_screen.dart';
+import '../features/proxy_attendance/screens/recorded_events_screen.dart';
+import '../features/proxy_attendance/screens/select_subordinates_screen.dart';
+import '../features/schedule/schedule_screen.dart';
+import 'main_shell.dart';
+
+/// DAFTAR SEMUA HALAMAN APLIKASI.
+///
+/// Pindah halaman dari mana saja:
+///   context.go('/home')          → ganti halaman (tab)
+///   context.push('/pending')     → buka halaman baru di atas (bisa kembali)
+///
+/// Menambah halaman baru: buat widget layar, lalu tambah satu GoRoute di bawah.
+final routerProvider = Provider<GoRouter>((ref) {
+  // Router dibuat ulang hanya sekali; perubahan sesi memicu redirect.
+  final refresh = ValueNotifier(0);
+  ref.listen(sessionProvider, (_, _) => refresh.value++);
+
+  return GoRouter(
+    initialLocation: '/home',
+    refreshListenable: refresh,
+
+    // Arahkan ke login bila belum masuk, dan ke beranda bila sudah.
+    redirect: (context, state) {
+      final status = ref.read(sessionProvider).status;
+      final atLogin = state.matchedLocation == '/login';
+      final atSplash = state.matchedLocation == '/splash';
+      if (status == SessionStatus.checking) return atSplash ? null : '/splash';
+      if (status == SessionStatus.loggedOut) return atLogin ? null : '/login';
+      if (atLogin || atSplash) return '/home';
+      return null;
+    },
+
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+
+      // ---------------- Tab dengan menu bawah (lihat main_shell.dart)
+      ShellRoute(
+        builder: (context, state, child) =>
+            MainShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+          GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
+          GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
+          GoRoute(path: '/payslips', builder: (_, _) => const PayslipsScreen()),
+          GoRoute(path: '/recorded', builder: (_, _) => const RecordedEventsScreen()),
+          GoRoute(
+            path: '/subordinates',
+            builder: (_, _) => const SelectSubordinatesScreen(asTab: true),
+          ),
+          GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+        ],
+      ),
+
+      // ---------------- Absen sendiri (PRD 4.3, 4.7, 4.8)
+      GoRoute(
+        path: '/clock/:type', // type: in | out
+        builder: (_, s) => ClockScreen(
+          eventType: s.pathParameters['type'] == 'out' ? 'clock_out' : 'clock_in',
+        ),
+      ),
+      GoRoute(
+        path: '/clock-result',
+        builder: (_, s) => ClockResultScreen(outcome: s.extra as ClockOutcome),
+      ),
+      GoRoute(
+        path: '/clock-blocked',
+        builder: (_, s) => BlockedScreen(integrity: s.extra as IntegrityResult),
+      ),
+      GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
+      GoRoute(
+        path: '/history/:date',
+        builder: (_, s) => HistoryDetailScreen(date: s.pathParameters['date']!),
+      ),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+
+      // ---------------- Absenkan bawahan (PRD 4.4)
+      GoRoute(path: '/proxy', builder: (_, _) => const SelectSubordinatesScreen()),
+      GoRoute(
+        path: '/proxy/confirm',
+        builder: (_, s) => ProxyConfirmScreen(subordinates: s.extra as List<Subordinate>),
+      ),
+      GoRoute(
+        path: '/proxy/result',
+        builder: (_, s) => ProxyResultScreen(outcome: s.extra as ProxyOutcome),
+      ),
+      GoRoute(path: '/proxy/recorded', builder: (_, _) => const RecordedEventsScreen(showBack: true)),
+
+      // ---------------- Profil (AUTH-12, AUTH-13, ORG-03)
+      GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordScreen()),
+      GoRoute(path: '/profile/personal', builder: (_, _) => const PersonalDataScreen()),
+      GoRoute(path: '/profile/work-group', builder: (_, _) => const WorkGroupScreen()),
+      GoRoute(path: '/profile/assignments', builder: (_, _) => const AssignmentHistoryScreen()),
+
+      // ---------------- Tahap 2: layanan mandiri
+      GoRoute(
+        path: '/payslips/:period', // period: 2026-10
+        builder: (_, s) => PayslipDetailScreen(period: s.pathParameters['period']!),
+      ),
+      GoRoute(path: '/overtime', builder: (_, _) => const OvertimeScreen()),
+      GoRoute(path: '/leave', builder: (_, _) => const LeaveScreen()),
+      GoRoute(path: '/leave/permit', builder: (_, _) => const PermitRequestScreen()),
+      GoRoute(path: '/leave/annual', builder: (_, _) => const LeaveRequestScreen()),
+
+      // ---------------- Tahap 2: persetujuan atasan
+      GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsScreen()),
+      GoRoute(
+        path: '/approvals/:id',
+        builder: (_, s) => ApprovalDetailScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/approvals/:id/reject',
+        builder: (_, s) => RejectApprovalScreen(id: s.pathParameters['id']!),
+      ),
+    ],
+  );
+});

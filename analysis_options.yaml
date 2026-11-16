@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    # `if (x != null) 'k': x` lebih mudah dibaca daripada `'k': ?x`.
+    use_null_aware_elements: false

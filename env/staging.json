@@ -1,0 +1,7 @@
+{
+  "APP_ENV": "staging",
+  "API_BASE_URL": "https://GANTI-URL-STAGING/api/v1",
+  "USE_MOCK": false,
+  "SKIP_INTEGRITY_CHECK": false,
+  "USE_FAKE_GPS": false
+}

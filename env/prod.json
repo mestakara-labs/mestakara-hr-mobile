@@ -1,0 +1,7 @@
+{
+  "APP_ENV": "prod",
+  "API_BASE_URL": "https://GANTI-URL-PRODUKSI/api/v1",
+  "USE_MOCK": false,
+  "SKIP_INTEGRITY_CHECK": false,
+  "USE_FAKE_GPS": false
+}

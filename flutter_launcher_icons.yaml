@@ -1,0 +1,17 @@
+# Konfigurasi ikon aplikasi. Gambar diekspor dari desain FigCraft
+# (halaman "App Icon – Final V6 (Siap Export)", folder design/app-icon/).
+# Setelah mengganti gambar di assets/icon/, jalankan:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true                       # App Store menolak ikon transparan
+  image_path: "assets/icon/icon.png"           # AppIcon-iOS-1024 (ikon penuh 1024×1024)
+  # Android 8+ (ikon adaptif): latar gradien hijau + gambar depan (HP + mark Mestakara)
+  adaptive_icon_background: "assets/icon/icon_background.png"  # AppIcon-Android-Adaptive-Background
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"  # AppIcon-Android-Adaptive-Foreground
+  # Gambar depan dari desain sudah berkanvas penuh 108dp (432px) dan isinya
+  # sudah di dalam zona aman (lingkaran 66dp), jadi tidak perlu diperkecil.
+  # Jika ikon terpotong di HP berikon lingkaran, berarti isi gambar melewati
+  # zona aman: perbaiki di desain, atau naikkan inset (mis. 10 = diperkecil 80%).
+  adaptive_icon_foreground_inset: 0

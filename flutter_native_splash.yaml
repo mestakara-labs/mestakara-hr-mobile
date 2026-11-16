@@ -1,0 +1,19 @@
+# Splash bawaan Android/iOS — tampil sebentar SEBELUM Flutter siap.
+#
+# Dibuat PERSIS SAMA dengan bingkai pertama splash Flutter
+# (lib/features/auth/screens/splash_screen.dart): latar hijau polos +
+# kotak logo putih 96dp di tengah layar. Karena itu perpindahan dari splash
+# native ke splash Flutter tidak terasa.
+#
+# Jika mengubah warna/ukuran di sini, ubah juga splash_screen.dart, lalu jalankan:
+#   dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0F2820"
+  # Android 8–11 & iOS: kotak logo 96dp (gambar 384×384 px = 96dp @4x)
+  image: assets/splash/splash_logo.png
+
+  # Android 12+: kanvas ikon 288dp (1152×1152 px), kotak logo 96dp di tengah.
+  # Tanpa warna latar ikon, agar tidak muncul lingkaran putih besar.
+  android_12:
+    color: "#0F2820"
+    image: assets/splash/splash_logo_android12.png
