@@ -1,0 +1,89 @@
+# Laporan: Dukungan Mobile untuk Keputusan Pemilik 18 Nov 2026
+
+Branch: `feat/mobile-support` (dari `refactor`, **belum di-push**, belum di-merge).
+Permintaan dari sesi web-e5. Kontrak acuan: `web/docs/prompt-backend-mobile.md` bagian A, C, F.
+Kontrak final dari api-68 belum diterima. Bila nanti berbeda, kontrak api-68 yang diikuti.
+
+## Ringkasan
+
+| # | Permintaan | Status |
+|---|---|---|
+| 1 | Casual tanpa saldo cuti; `leave-summary` versi baru | Selesai |
+| 2 | `GET /mobile/leave-types` dipakai form pengajuan | Selesai |
+| 3 | Header `X-Pending-Events` di setiap request | Selesai |
+| 4 | Layanan mandiri mengikuti `capabilities.can_self_service` | Sudah begitu sejak awal, tidak ada perubahan |
+
+## 1. Izin & Cuti tanpa saldo
+
+- Entity `LeaveSummary` sekarang berisi: `year`, `leaveDaysUsed`, `permitDaysUsed`, `pendingDays`, `byType`
+  (`LeaveTypeTotal{name, days, hours}`), `permitsThisMonth`, `minNoticeDays`. `annualQuota`, `annualUsed`, dan
+  `annualRemaining` dihapus.
+- Layar Izin & Cuti: kartu "Sisa Cuti Tahunan" diganti kartu **"Akumulasi Izin & Cuti {tahun}"**. Isinya hari cuti,
+  hari izin, rincian per jenis, hari yang menunggu, dan jumlah izin bulan ini.
+- Form Cuti: banner sisa cuti dan peringatan "melebihi sisa cuti" dihapus. Peringatan H-3 tetap ada.
+- Detail Persetujuan (atasan): mock tidak lagi mengirim `leave_balance_before/after`, jadi kartu "Sisa cuti" tidak
+  tampil. Kode aplikasi tidak diubah karena kartu itu sudah otomatis tersembunyi bila field kosong.
+
+## 2. Jenis izin & cuti dari server
+
+- Entity baru `LeaveType` dengan aturan `attachmentRequired(days)`, `allowsAttachment`, dan `attachmentHint`.
+  Repository punya `types()`, provider-nya `leaveTypesProvider`.
+- Konstanta `permitTypes`/`leaveTypes` dan fungsi `needsDoctorLetter` dihapus. Validasi `validateLeaveSubmission`
+  sekarang mengikuti jenisnya:
+  - satuan `workday` dihitung Senin–Jumat, `day` dihitung hari kalender, `hour` memakai jam mulai–selesai;
+  - lampiran mengikuti `none`/`optional`/`required`/`required_over_days`.
+- Form Izin: chip jenis dari server. **Switch "Izin sepanjang hari" dihapus**: per jam atau per hari kini ditentukan
+  oleh `unit`. Kolom lampiran disembunyikan untuk jenis `none`.
+- Form Cuti: dropdown jenis dari server, dan label durasi mengikuti satuan.
+- Bila tidak ada jenis aktif, form menampilkan pesan dan tombol Kirim nonaktif.
+- `POST /mobile/leave-requests` mengirim `leave_type_id`. Field `kind` dan `type` (nama) tetap dikirim agar kompatibel.
+
+## 3. Header `X-Pending-Events`
+
+- `PendingEventsInterceptor` (`lib/core/api_client.dart`) dipasang di kedua Dio: yang ber-token dan yang polos
+  (login/refresh). Hitungannya dari `LocalDb.countUnsentAttendance()`, yaitu baris antrean yang statusnya bukan
+  `rejected` (sama dengan aturan `unsentOf`).
+- Bila antrean tidak terbaca, header tidak dikirim dan request tetap jalan.
+- Sinkron di background (workmanager) memakai Dio yang sama, jadi header ikut terkirim.
+- Mock mencatat header per akun di `MockDb.pendingEvents`.
+
+## Mock & dokumen
+
+- `lib/mock/mock_leave.dart`:
+  - `mockLeaveTypes` meniru seed F1 (Cuti Melahirkan nonaktif);
+  - `GET /mobile/leave-types` mengembalikan jenis yang aktif saja;
+  - `leave-summary` versi baru;
+  - `POST` memvalidasi jenis, satuan, dan lampiran.
+- `lib/mock/mock_server.dart` dan `mock_db.dart` mencatat `X-Pending-Events`.
+- `docs/API-MOBILE.md`: aturan header, endpoint baru, bagian "Izin & cuti", dan catatan `leave_balance_*`.
+
+## Verifikasi
+
+- `flutter analyze` bersih, dan `dart run tool/check_imports.dart` lulus.
+- Unit dan widget test **yang terkait lulus**: 45 tes di `test/features/leave` dan `test/core`.
+  - **Seluruh suite (±310 tes) belum selesai**: run pertama macet tanpa CPU dan saya hentikan; run kedua dihentikan
+    Claude Code karena memori sistem hampir habis. Jalankan ulang besok: `flutter test`.
+  - Tes yang diperbarui atau baru:
+    - `submit_leave_request_test`, `leave_repository_impl_test`, `leave_screen_test` (diperbarui);
+    - `leave_mapper_test`, `permit_request_screen_test`, `test/core/pending_events_interceptor_test` (baru).
+- **E2E (Maestro/Patrol) belum dijalankan** karena tidak ada emulator yang menyala. Sudah dicek dengan membaca alurnya:
+  - `.maestro/03_ajukan_cuti.yaml` memakai jenis pertama (Cuti Tahunan, H+3, lampiran opsional), jadi seharusnya tetap lulus;
+  - `patrol_test/leave_permit_test.dart` memakai jenis pertama Sakit 1 hari tanpa lampiran, jadi seharusnya tetap lulus.
+
+  Jalankan besok: `maestro --device emulator-5554 test .maestro/` dan
+  `patrol test -t patrol_test/leave_permit_test.dart --dart-define-from-file=env/dev.json`.
+
+## Hal yang perlu diputuskan atau diselaraskan dengan api-68
+
+1. **`by_type[].hours`**: aplikasi membaca `hours` bila ada (opsional). Tanpa field ini, izin per jam tampil "0 hari".
+   Usul: tambahkan `hours` ke kontrak (rekap web F5 sudah punya `hours`).
+2. **`POST /mobile/leave-requests`**: kontrak belum menyebut `leave_type_id`. Aplikasi mengirimnya bersama
+   `kind`/`type`. Usul: server memakai `leave_type_id` dan menolak 422 bila jenis tidak aktif.
+3. **Detail persetujuan atasan**: sebaiknya tidak lagi mengirim `leave_balance_before/after`. Bila atasan perlu melihat
+   akumulasi karyawan (seperti `leave_accumulation` di web F4), perlu field baru. Belum dibuat.
+4. Durasi `workday` di HP masih Senin–Jumat (perkiraan). Server tetap menghitung dari jadwal.
+
+## Koordinasi
+
+- design-aa sudah dikabari soal perubahan layar Izin & Cuti, form Izin/Cuti, dan kartu sisa cuti di Persetujuan.
+- Kontrak final api-68 belum diterima saat laporan ini ditulis.
