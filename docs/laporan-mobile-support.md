@@ -85,5 +85,8 @@ Kontrak final dari api-68 belum diterima. Bila nanti berbeda, kontrak api-68 yan
 
 ## Koordinasi
 
-- design-aa sudah dikabari soal perubahan layar Izin & Cuti, form Izin/Cuti, dan kartu sisa cuti di Persetujuan.
+- design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).
+  Frame baru: "Pengajuan Izin – per Jam" dan "Pengajuan Izin – Belum Ada Jenis Aktif". Kartu sisa cuti dihapus dari
+  Detail/Tolak Persetujuan. Ada satu beda kecil: desain menampilkan "belum ada jenis aktif" sebagai banner, sedangkan
+  aplikasi memakai EmptyView (ikon + teks). Ini tidak diubah. Field jam di aplikasi sudah memakai ikon jam.
 - Kontrak final api-68 belum diterima saat laporan ini ditulis.
