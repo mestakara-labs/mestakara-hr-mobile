@@ -26,6 +26,9 @@ class LeaveRepositoryImpl implements LeaveRepository {
   Future<Result<LeaveSummary>> summary() => guard(_remote.summary);
 
   @override
+  Future<Result<List<LeaveType>>> types() => guard(_remote.types);
+
+  @override
   Future<Result<List<LeaveRequest>>> requests() => guard(_remote.requests);
 
   @override

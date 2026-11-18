@@ -8,6 +8,9 @@ abstract interface class LeaveRepository {
   /// GET /mobile/leave-summary
   Future<Result<LeaveSummary>> summary();
 
+  /// GET /mobile/leave-types — jenis izin & cuti yang aktif.
+  Future<Result<List<LeaveType>>> types();
+
   /// GET /mobile/leave-requests — riwayat pengajuan milik sendiri.
   Future<Result<List<LeaveRequest>>> requests();
 

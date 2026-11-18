@@ -14,9 +14,11 @@ import '../widgets/leave_widgets.dart';
 
 /// Form Pengajuan Izin (desain "Tahap Berikutnya / Pengajuan Izin", LEAVE-03).
 ///
-/// Alur: pilih jenis izin → tanggal → sepanjang hari atau per jam →
-/// keterangan → lampiran → Kirim. Izin sakit lebih dari 1 hari wajib
-/// melampirkan surat keterangan dokter (LEAVE-04).
+/// Alur: pilih jenis izin → tanggal (atau jam, untuk jenis per jam) →
+/// keterangan → lampiran → Kirim.
+///
+/// Daftar jenis, satuan (hari / hari kerja / jam), dan aturan lampiran
+/// datang dari server (GET /mobile/leave-types), bukan pilihan tetap.
 class PermitRequestScreen extends ConsumerStatefulWidget {
   const PermitRequestScreen({super.key});
 
@@ -26,10 +28,9 @@ class PermitRequestScreen extends ConsumerStatefulWidget {
 }
 
 class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
-  String _type = permitTypes.first;
+  String? _typeId; // null = jenis pertama dari server
   DateTime _start = _today();
   DateTime _end = _today();
-  bool _allDay = true;
   TimeOfDay _startTime = const TimeOfDay(hour: 8, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 10, minute: 0);
   final _reasonCtrl = TextEditingController();
@@ -47,23 +48,26 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
     super.dispose();
   }
 
-  int get _days => countWorkDays(_start, _end);
-  int get _hours => permitHours(_hhmm(_startTime), _hhmm(_endTime));
+  /// Jenis izin aktif dari server (grup 'permit').
+  List<LeaveType> _types() => (ref.watch(leaveTypesProvider).value ?? [])
+      .where((t) => !t.isLeave)
+      .toList();
 
-  bool get _needsDoctorLetter =>
-      needsDoctorLetter(_type, allDay: _allDay, days: _days);
+  LeaveType? _selected(List<LeaveType> types) => types.isEmpty
+      ? null
+      : types.firstWhere((t) => t.id == _typeId, orElse: () => types.first);
 
-  Future<void> _submit() async {
+  int _hours() => permitHours(hhmm(_startTime), hhmm(_endTime));
+
+  Future<void> _submit(LeaveType type) async {
     setState(() => _sending = true);
     final result = await ref.read(leaveActionsProvider).submit(
       LeaveSubmission(
-        kind: 'permit',
-        type: _type,
+        leaveType: type,
         startDate: _start,
-        endDate: _allDay ? _end : _start,
-        allDay: _allDay,
-        startTime: _allDay ? null : _hhmm(_startTime),
-        endTime: _allDay ? null : _hhmm(_endTime),
+        endDate: type.isHourly ? _start : _end,
+        startTime: type.isHourly ? hhmm(_startTime) : null,
+        endTime: type.isHourly ? hhmm(_endTime) : null,
         reason: _reasonCtrl.text.trim(),
         attachmentBytes: await _attachment?.readAsBytes(),
         attachmentName: _attachment?.name,
@@ -83,6 +87,8 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
+    final typesValue = ref.watch(leaveTypesProvider);
+    final type = _selected(_types());
 
     return SubPage(
       title: 'Pengajuan Izin',
@@ -93,7 +99,7 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
             label: 'Kirim Pengajuan Izin',
             icon: Icons.send_outlined,
             loading: _sending,
-            onPressed: _submit,
+            onPressed: type == null ? null : () => _submit(type),
           ),
           const SizedBox(height: 8),
           Text(
@@ -107,46 +113,14 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
         children: [
           const LeaveKindToggle(isLeave: false),
           const SizedBox(height: 16),
-          const InfoBanner(
-            'Izin sakit lebih dari 1 hari wajib melampirkan surat keterangan dokter.',
-          ),
-          const SizedBox(height: 16),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const FieldLabel('Jenis Izin *'),
-                _typeChips(),
-                _dateRow(),
-                const SizedBox(height: 16),
-                _allDaySwitch(),
-                if (!_allDay) _timeRow(),
-                DurationBox(
-                  label: 'Durasi izin',
-                  value: _allDay ? '$_days hari' : '$_hours jam',
-                ),
-                const FieldLabel('Keterangan *'),
-                TextField(
-                  controller: _reasonCtrl,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Tulis keterangan izin',
-                  ),
-                ),
-                FieldLabel(
-                  _needsDoctorLetter
-                      ? 'Surat Keterangan Dokter *'
-                      : 'Lampiran (opsional)',
-                ),
-                AttachmentField(
-                  file: _attachment,
-                  emptyLabel: _needsDoctorLetter
-                      ? 'Lampirkan surat dokter (PDF/JPG)'
-                      : 'Tambah lampiran (PDF/JPG)',
-                  onChanged: (f) => setState(() => _attachment = f),
-                ),
-              ],
-            ),
+          AsyncView(
+            value: typesValue,
+            onRetry: () => ref.invalidate(leaveTypesProvider),
+            builder: (_) => type == null
+                ? const EmptyView(
+                    'Belum ada jenis izin yang aktif. Hubungi Admin SDM.',
+                  )
+                : _form(type),
           ),
           const SizedBox(height: 16),
           ApprovalFlowCard(supervisorName: user.supervisorName),
@@ -155,14 +129,62 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
     );
   }
 
-  Widget _typeChips() => Wrap(
+  Widget _form(LeaveType type) {
+    final days = leaveDays(type, _start, _end);
+    final hint = type.attachmentHint;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hint != null) ...[InfoBanner(hint), const SizedBox(height: 16)],
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const FieldLabel('Jenis Izin *'),
+              _typeChips(type),
+              _dateRow(type),
+              if (type.isHourly) ...[
+                const SizedBox(height: 4),
+                TimeRangeRow(
+                  start: _startTime,
+                  end: _endTime,
+                  onStartChanged: (t) => setState(() => _startTime = t),
+                  onEndChanged: (t) => setState(() => _endTime = t),
+                ),
+              ],
+              DurationBox(
+                label: 'Durasi izin',
+                value: type.isHourly ? '${_hours()} jam' : '$days hari',
+              ),
+              const FieldLabel('Keterangan *'),
+              TextField(
+                controller: _reasonCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Tulis keterangan izin',
+                ),
+              ),
+              LeaveAttachmentField(
+                allowed: type.allowsAttachment,
+                required: type.attachmentRequired(days),
+                file: _attachment,
+                onChanged: (f) => setState(() => _attachment = f),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _typeChips(LeaveType selected) => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final t in permitTypes)
+      for (final t in _types())
         ChoiceChip(
-          label: Text(t),
-          selected: t == _type,
+          label: Text(t.name),
+          selected: t.id == selected.id,
           showCheckmark: true,
           checkmarkColor: Colors.white,
           selectedColor: AppColors.primary,
@@ -170,26 +192,32 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
           labelStyle: AppText.custom(
             12,
             FontWeight.w600,
-            t == _type ? Colors.white : AppColors.textMuted,
+            t.id == selected.id ? Colors.white : AppColors.textMuted,
           ),
           shape: StadiumBorder(
             side: BorderSide(
-              color: t == _type ? AppColors.primary : AppColors.borderStrong,
+              color: t.id == selected.id
+                  ? AppColors.primary
+                  : AppColors.borderStrong,
             ),
           ),
-          onSelected: (_) => setState(() => _type = t),
+          onSelected: (_) => setState(() {
+            _typeId = t.id;
+            // Jenis tanpa lampiran: buang file yang terlanjur dipilih.
+            if (!t.allowsAttachment) _attachment = null;
+          }),
         ),
     ],
   );
 
-  Widget _dateRow() => Row(
+  Widget _dateRow(LeaveType type) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const FieldLabel('Tanggal Mulai *'),
+            FieldLabel(type.isHourly ? 'Tanggal *' : 'Tanggal Mulai *'),
             DateBox(
               value: _start,
               onChanged: (d) => setState(() {
@@ -200,7 +228,7 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
           ],
         ),
       ),
-      if (_allDay) ...[
+      if (!type.isHourly) ...[
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -218,64 +246,4 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
       ],
     ],
   );
-
-  Widget _allDaySwitch() => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Izin sepanjang hari', style: AppText.label),
-            Text('Matikan untuk izin per jam', style: AppText.caption),
-          ],
-        ),
-      ),
-      Switch(
-        value: _allDay,
-        activeTrackColor: AppColors.primary,
-        onChanged: (v) => setState(() => _allDay = v),
-      ),
-    ],
-  );
-
-  Widget _timeRow() => Row(
-    children: [
-      Expanded(child: _timeBox('Jam Mulai', _startTime, (t) => _startTime = t)),
-      const SizedBox(width: 10),
-      Expanded(child: _timeBox('Jam Selesai', _endTime, (t) => _endTime = t)),
-    ],
-  );
-
-  Widget _timeBox(
-    String label,
-    TimeOfDay value,
-    ValueChanged<TimeOfDay> onPicked,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      FieldLabel(label),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: AppColors.borderStrong),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        icon: const Icon(Icons.schedule, size: 18),
-        label: Text(
-          _hhmm(value).replaceAll(':', '.'),
-          style: AppText.custom(13, FontWeight.w500),
-        ),
-        onPressed: () async {
-          final t = await showTimePicker(context: context, initialTime: value);
-          if (t != null) setState(() => onPicked(t));
-        },
-      ),
-    ],
-  );
 }
-
-/// TimeOfDay → '08:00'
-String _hhmm(TimeOfDay t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

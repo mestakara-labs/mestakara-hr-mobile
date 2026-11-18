@@ -6,24 +6,83 @@
 library;
 
 /// Ringkasan izin & cuti (GET /mobile/leave-summary, LEAVE-01).
+///
+/// Karyawan Casual dibayar per hari kerja dan TIDAK punya saldo/hak cuti
+/// (keputusan pemilik 18 Nov 2026). Yang ditampilkan hanya akumulasinya.
 class LeaveSummary {
   const LeaveSummary({
     required this.year,
-    required this.annualQuota,
-    required this.annualRemaining,
-    required this.annualUsed,
+    required this.leaveDaysUsed,
+    required this.permitDaysUsed,
     required this.pendingDays,
+    required this.byType,
     required this.permitsThisMonth,
     required this.minNoticeDays,
   });
 
   final int year;
-  final int annualQuota; // jatah cuti tahunan, mis. 12
-  final int annualRemaining; // sisa cuti
-  final int annualUsed; // terpakai
-  final int pendingDays; // hari cuti yang masih menunggu
+  final int leaveDaysUsed; // hari cuti tahun ini
+  final int permitDaysUsed; // hari izin tahun ini
+  final int pendingDays; // hari yang masih menunggu persetujuan
+  final List<LeaveTypeTotal> byType; // akumulasi tahun ini per jenis
   final int permitsThisMonth; // jumlah izin bulan ini
   final int minNoticeDays; // batas minimal pengajuan cuti, mis. 3 (H-3)
+}
+
+/// Akumulasi satu jenis izin/cuti dalam setahun, mis. "Sakit · 2 hari".
+class LeaveTypeTotal {
+  const LeaveTypeTotal({required this.name, required this.days, this.hours = 0});
+
+  final String name;
+  final int days;
+  final int hours; // izin per jam; 0 bila server tidak mengirim
+}
+
+/// Jenis izin/cuti aktif dari server (GET /mobile/leave-types).
+///
+/// Daftar ini diatur Admin SDM di web (menu Jenis Izin & Cuti), jadi
+/// aplikasi tidak lagi menyimpan pilihan tetap.
+class LeaveType {
+  const LeaveType({
+    required this.id,
+    required this.group,
+    required this.name,
+    required this.attendanceCode,
+    required this.unit,
+    required this.attachmentRule,
+    this.attachmentOverDays,
+  });
+
+  final String id;
+  final String group; // 'permit' (izin) | 'leave' (cuti)
+  final String name; // mis. 'Sakit', 'Cuti Tahunan'
+  final String attendanceCode; // kode kehadiran, mis. 'S', 'C', 'I', 'K'
+  final String unit; // 'day' (hari kalender) | 'workday' (hari kerja) | 'hour'
+  /// 'none' | 'optional' | 'required' | 'required_over_days'
+  final String attachmentRule;
+  final int? attachmentOverDays; // untuk 'required_over_days', mis. 1
+
+  bool get isLeave => group == 'leave';
+  bool get isHourly => unit == 'hour';
+
+  /// Lampiran boleh ditambahkan (rule bukan 'none').
+  bool get allowsAttachment => attachmentRule != 'none';
+
+  /// Lampiran wajib untuk pengajuan selama [days] hari (LEAVE-04).
+  bool attachmentRequired(int days) => switch (attachmentRule) {
+    'required' => true,
+    'required_over_days' => days > (attachmentOverDays ?? 0),
+    _ => false,
+  };
+
+  /// Kalimat aturan lampiran untuk banner form, atau null bila tidak wajib.
+  String? get attachmentHint => switch (attachmentRule) {
+    'required' => '$name wajib melampirkan dokumen pendukung.',
+    'required_over_days' =>
+      '$name lebih dari ${attachmentOverDays ?? 0} hari wajib melampirkan '
+          'dokumen pendukung.',
+    _ => null,
+  };
 }
 
 /// Satu pengajuan izin atau cuti.
@@ -92,11 +151,9 @@ class Substitute {
 /// Isian form pengajuan izin/cuti yang akan dikirim.
 class LeaveSubmission {
   const LeaveSubmission({
-    required this.kind,
-    required this.type,
+    required this.leaveType,
     required this.startDate,
     required this.endDate,
-    required this.allDay,
     required this.reason,
     this.startTime,
     this.endTime,
@@ -106,37 +163,22 @@ class LeaveSubmission {
     this.attachmentName,
   });
 
-  final String kind; // 'leave' (cuti) | 'permit' (izin)
-  final String type;
+  final LeaveType leaveType;
   final DateTime startDate;
   final DateTime endDate;
-  final bool allDay;
   final String reason;
-  final String? startTime; // '08:00', hanya izin per jam
+  final String? startTime; // '08:00', hanya jenis per jam
   final String? endTime;
   final String? substituteId;
   final String? phone;
   final List<int>? attachmentBytes;
   final String? attachmentName;
 
-  bool get isLeave => kind == 'leave';
+  String get kind => leaveType.group; // 'leave' (cuti) | 'permit' (izin)
+  String get type => leaveType.name;
+  bool get isLeave => leaveType.isLeave;
+
+  /// false = izin per jam (ditentukan satuan jenisnya, bukan pilihan pengguna).
+  bool get allDay => !leaveType.isHourly;
   bool get hasAttachment => attachmentBytes != null;
 }
-
-/// Jenis izin (LEAVE-03).
-const permitTypes = [
-  'Sakit',
-  'Keperluan Keluarga',
-  'Datang Terlambat',
-  'Pulang Cepat',
-  'Keluar Kantor',
-  'Lainnya',
-];
-
-/// Jenis cuti.
-const leaveTypes = [
-  'Cuti Tahunan',
-  'Cuti Melahirkan',
-  'Cuti Menikah',
-  'Cuti Alasan Penting',
-];

@@ -14,10 +14,13 @@ import '../widgets/leave_widgets.dart';
 
 /// Form Pengajuan Cuti (desain "Tahap Berikutnya / Pengajuan Cuti", LEAVE-02).
 ///
-/// Alur: jenis cuti → tanggal mulai & selesai (durasi hari kerja dihitung
-/// otomatis) → alasan → pengganti → no. HP → lampiran opsional → Kirim.
-/// Peringatan (LEAVE-08) tampil bila kurang dari H-3 atau melebihi sisa
-/// cuti; pengajuan tetap boleh dikirim dan server yang memutuskan.
+/// Alur: jenis cuti → tanggal mulai & selesai (durasi dihitung otomatis
+/// sesuai satuan jenis) → alasan → pengganti → no. HP → lampiran → Kirim.
+/// Peringatan (LEAVE-08) tampil bila kurang dari H-3; pengajuan tetap boleh
+/// dikirim dan server yang memutuskan.
+///
+/// Tidak ada "sisa cuti": Karyawan Casual tidak punya saldo cuti (keputusan
+/// pemilik 18 Nov 2026). Jenis cuti datang dari GET /mobile/leave-types.
 class LeaveRequestScreen extends ConsumerStatefulWidget {
   const LeaveRequestScreen({super.key});
 
@@ -26,7 +29,9 @@ class LeaveRequestScreen extends ConsumerStatefulWidget {
 }
 
 class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
-  String _type = leaveTypes.first;
+  String? _typeId; // null = jenis pertama dari server
+  TimeOfDay _startTime = const TimeOfDay(hour: 8, minute: 0);
+  TimeOfDay _endTime = const TimeOfDay(hour: 10, minute: 0);
   late DateTime _start = _today().add(const Duration(days: 3));
   late DateTime _end = _start;
   final _reasonCtrl = TextEditingController();
@@ -47,28 +52,29 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
     super.dispose();
   }
 
-  int get _days => countWorkDays(_start, _end);
+  /// Jenis cuti aktif dari server (grup 'leave').
+  List<LeaveType> _types() => (ref.watch(leaveTypesProvider).value ?? [])
+      .where((t) => t.isLeave)
+      .toList();
+
+  LeaveType? _selected(List<LeaveType> types) => types.isEmpty
+      ? null
+      : types.firstWhere((t) => t.id == _typeId, orElse: () => types.first);
 
   /// Peringatan untuk pengguna (tidak memblokir pengiriman).
   List<String> _warnings(LeaveSummary? s) => s == null
       ? const []
-      : leaveWarnings(
-          summary: s,
-          type: _type,
-          start: _start,
-          end: _end,
-          today: _today(),
-        );
+      : leaveWarnings(summary: s, start: _start, today: _today());
 
-  Future<void> _submit() async {
+  Future<void> _submit(LeaveType type) async {
     setState(() => _sending = true);
     final result = await ref.read(leaveActionsProvider).submit(
       LeaveSubmission(
-        kind: 'leave',
-        type: _type,
+        leaveType: type,
         startDate: _start,
-        endDate: _end,
-        allDay: true,
+        endDate: type.isHourly ? _start : _end,
+        startTime: type.isHourly ? hhmm(_startTime) : null,
+        endTime: type.isHourly ? hhmm(_endTime) : null,
         reason: _reasonCtrl.text.trim(),
         substituteId: _substituteId,
         phone: _phoneCtrl.text.trim(),
@@ -92,6 +98,8 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
     final user = ref.watch(currentUserProvider);
     final summary = ref.watch(leaveSummaryProvider).value;
     final substitutes = ref.watch(substitutesProvider).value ?? [];
+    final typesValue = ref.watch(leaveTypesProvider);
+    final type = _selected(_types());
 
     return SubPage(
       title: 'Pengajuan Cuti',
@@ -102,7 +110,7 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
             label: 'Kirim Pengajuan Cuti',
             icon: Icons.send_outlined,
             loading: _sending,
-            onPressed: _submit,
+            onPressed: type == null ? null : () => _submit(type),
           ),
           const SizedBox(height: 8),
           Text(
@@ -118,8 +126,8 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
           const SizedBox(height: 16),
           if (summary != null)
             InfoBanner(
-              'Sisa cuti tahunan Anda ${summary.annualRemaining} hari. Pengajuan minimal '
-              'H-${summary.minNoticeDays} sebelum tanggal mulai.',
+              'Pengajuan cuti minimal H-${summary.minNoticeDays} sebelum '
+              'tanggal mulai.',
               icon: Icons.event_available_outlined,
               color: AppColors.primaryDark,
               background: AppColors.primarySoft,
@@ -134,38 +142,70 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const FieldLabel('Jenis Cuti *'),
-                DropdownButtonFormField<String>(
-                  initialValue: _type,
-                  items: [
-                    for (final t in leaveTypes)
-                      DropdownMenuItem(value: t, child: Text(t)),
-                  ],
-                  onChanged: (v) => setState(() => _type = v ?? _type),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const FieldLabel('Tanggal Mulai *'),
-                          DateBox(
-                            value: _start,
-                            firstDate: _today(),
-                            onChanged: (d) => setState(() {
-                              _start = d;
-                              if (_end.isBefore(d)) _end = d;
-                            }),
-                          ),
-                        ],
-                      ),
+          AsyncView(
+            value: typesValue,
+            onRetry: () => ref.invalidate(leaveTypesProvider),
+            builder: (_) => type == null
+                ? const EmptyView(
+                    'Belum ada jenis cuti yang aktif. Hubungi Admin SDM.',
+                  )
+                : _form(type, substitutes),
+          ),
+          const SizedBox(height: 16),
+          ApprovalFlowCard(supervisorName: user.supervisorName),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(LeaveType type, List<Substitute> substitutes) {
+    final days = leaveDays(type, _start, _end);
+    final hint = type.attachmentHint;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hint != null) ...[InfoBanner(hint), const SizedBox(height: 16)],
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const FieldLabel('Jenis Cuti *'),
+              DropdownButtonFormField<String>(
+                initialValue: type.id,
+                isExpanded: true,
+                items: [
+                  for (final t in _types())
+                    DropdownMenuItem(value: t.id, child: Text(t.name)),
+                ],
+                onChanged: (v) => setState(() {
+                  _typeId = v ?? _typeId;
+                  final t = _selected(_types());
+                  // Jenis tanpa lampiran: buang file yang terlanjur dipilih.
+                  if (t != null && !t.allowsAttachment) _attachment = null;
+                }),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FieldLabel(
+                          type.isHourly ? 'Tanggal *' : 'Tanggal Mulai *',
+                        ),
+                        DateBox(
+                          value: _start,
+                          firstDate: _today(),
+                          onChanged: (d) => setState(() {
+                            _start = d;
+                            if (_end.isBefore(d)) _end = d;
+                          }),
+                        ),
+                      ],
                     ),
+                  ),
+                  if (!type.isHourly) ...[
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -181,55 +221,69 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
                       ),
                     ),
                   ],
-                ),
-                DurationBox(
-                  label: 'Durasi cuti (hari kerja)',
-                  value: '$_days hari',
-                ),
-                const FieldLabel('Alasan Cuti *'),
-                TextField(
-                  controller: _reasonCtrl,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Tulis alasan cuti',
-                  ),
-                ),
-                const FieldLabel('Pengganti Selama Cuti'),
-                DropdownButtonFormField<String>(
-                  initialValue: _substituteId,
-                  isExpanded: true,
-                  hint: const Text('Pilih rekan pengganti'),
-                  items: [
-                    for (final s in substitutes)
-                      DropdownMenuItem(
-                        value: s.id,
-                        child: Text(
-                          '${s.name} · ${s.position}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _substituteId = v),
-                ),
-                const FieldLabel('No. HP yang Dapat Dihubungi'),
-                TextField(
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(hintText: '08xx-xxxx-xxxx'),
-                ),
-                const SizedBox(height: 16),
-                AttachmentField(
-                  file: _attachment,
-                  emptyLabel: 'Tambah lampiran pendukung (opsional)',
-                  onChanged: (f) => setState(() => _attachment = f),
+                ],
+              ),
+              if (type.isHourly) ...[
+                const SizedBox(height: 4),
+                TimeRangeRow(
+                  start: _startTime,
+                  end: _endTime,
+                  onStartChanged: (t) => setState(() => _startTime = t),
+                  onEndChanged: (t) => setState(() => _endTime = t),
                 ),
               ],
-            ),
+              DurationBox(
+                label: switch (type.unit) {
+                  'workday' => 'Durasi cuti (hari kerja)',
+                  'hour' => 'Durasi cuti',
+                  _ => 'Durasi cuti (hari kalender)',
+                },
+                value: type.isHourly
+                    ? '${permitHours(hhmm(_startTime), hhmm(_endTime))} jam'
+                    : '$days hari',
+              ),
+              const FieldLabel('Alasan Cuti *'),
+              TextField(
+                controller: _reasonCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Tulis alasan cuti',
+                ),
+              ),
+              const FieldLabel('Pengganti Selama Cuti'),
+              DropdownButtonFormField<String>(
+                initialValue: _substituteId,
+                isExpanded: true,
+                hint: const Text('Pilih rekan pengganti'),
+                items: [
+                  for (final s in substitutes)
+                    DropdownMenuItem(
+                      value: s.id,
+                      child: Text(
+                        '${s.name} · ${s.position}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _substituteId = v),
+              ),
+              const FieldLabel('No. HP yang Dapat Dihubungi'),
+              TextField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(hintText: '08xx-xxxx-xxxx'),
+              ),
+              const SizedBox(height: 4),
+              LeaveAttachmentField(
+                allowed: type.allowsAttachment,
+                required: type.attachmentRequired(days),
+                file: _attachment,
+                onChanged: (f) => setState(() => _attachment = f),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          ApprovalFlowCard(supervisorName: user.supervisorName),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

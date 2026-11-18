@@ -19,6 +19,14 @@ class LeaveRemoteDataSource {
     return leaveSummaryFromJson(res.data['data']);
   }
 
+  /// GET /mobile/leave-types — jenis izin & cuti aktif, urut dari server.
+  Future<List<LeaveType>> types() async {
+    final res = await _dio.get('/mobile/leave-types');
+    return (res.data['data'] as List)
+        .map((e) => leaveTypeFromJson(e))
+        .toList();
+  }
+
   /// GET /mobile/leave-requests — riwayat pengajuan milik sendiri.
   Future<List<LeaveRequest>> requests() async {
     final res = await _dio.get('/mobile/leave-requests');

@@ -6,6 +6,7 @@ import 'mock_server.dart';
 /// Endpoint mockup: izin dan cuti (tahap 2, PRD 4.13).
 final leaveRoutes = [
   MockRoute('GET', '/mobile/leave-summary', _summary),
+  MockRoute('GET', '/mobile/leave-types', _types),
   MockRoute('GET', '/mobile/leave-requests', _list),
   MockRoute('POST', '/mobile/leave-requests', _create),
   MockRoute('POST', '/mobile/leave-requests/{id}/cancel', _cancel),
@@ -128,26 +129,79 @@ List<Map<String, dynamic>> _mine(MockUser u) =>
           (b['start_date'] as String).compareTo(a['start_date'] as String),
     );
 
-/// GET /mobile/leave-summary
+/// Jenis izin & cuti (meniru seed backend, Bagian F1). Diatur Admin SDM di
+/// web; hanya yang aktif dikirim ke HP. TIDAK ada saldo / "potong saldo".
+final mockLeaveTypes = <Map<String, dynamic>>[
+  _type('lt-1', 'leave', 'Cuti Tahunan', 'C', 'workday', 'optional'),
+  _type('lt-2', 'permit', 'Sakit', 'S', 'day', 'required_over_days', over: 1),
+  _type('lt-3', 'permit', 'Keperluan Keluarga', 'I', 'day', 'optional'),
+  _type('lt-4', 'permit', 'Datang Terlambat', 'K', 'hour', 'optional'),
+  _type('lt-5', 'permit', 'Pulang Cepat', 'K', 'hour', 'optional'),
+  _type('lt-6', 'permit', 'Keluar Kantor', 'K', 'hour', 'optional'),
+  _type('lt-7', 'leave', 'Cuti Melahirkan', 'C', 'day', 'required', active: false),
+];
+
+Map<String, dynamic> _type(
+  String id,
+  String group,
+  String name,
+  String code,
+  String unit,
+  String attachmentRule, {
+  int? over,
+  bool active = true,
+}) => {
+  'id': id,
+  'group': group,
+  'name': name,
+  'attendance_code': code,
+  'unit': unit,
+  'attachment_rule': attachmentRule,
+  'attachment_over_days': over,
+  'is_active': active, // tidak dikirim ke HP
+};
+
+/// GET /mobile/leave-types — hanya yang aktif.
+MockResponse _types(MockRequest r) {
+  r.user;
+  return MockResponse.ok([
+    for (final t in mockLeaveTypes)
+      if (t['is_active'] == true) Map.of(t)..remove('is_active'),
+  ]);
+}
+
+/// GET /mobile/leave-summary — akumulasi tahun ini, BUKAN saldo
+/// (Karyawan Casual tidak punya hak cuti; keputusan pemilik 18 Nov 2026).
 MockResponse _summary(MockRequest r) {
-  final mine = _mine(r.user);
   final now = DateTime.now();
-  int sumDays(String status) => mine
-      .where(
-        (x) =>
-            x['kind'] == 'leave' &&
-            x['type'] == 'Cuti Tahunan' &&
-            x['status'] == status,
-      )
-      .fold(0, (a, x) => a + (x['duration_days'] as int));
-  final used = sumDays('approved');
+  final thisYear = _mine(r.user)
+      .where((x) => (x['start_date'] as String).startsWith('${now.year}'))
+      .toList();
+  final approved = thisYear.where((x) => x['status'] == 'approved').toList();
+  int days(Iterable<Map<String, dynamic>> xs) =>
+      xs.fold(0, (a, x) => a + (x['duration_days'] as int));
+
+  // Akumulasi per jenis, urut sesuai daftar jenis.
+  final byType = <String, ({int days, int hours})>{};
+  for (final x in approved) {
+    final old = byType[x['type']] ?? (days: 0, hours: 0);
+    byType[x['type']] = (
+      days: old.days + (x['duration_days'] as int),
+      hours: old.hours + (x['duration_hours'] as int),
+    );
+  }
+
   return MockResponse.ok({
     'year': now.year,
-    'annual_quota': 12,
-    'annual_used': used + 3, // + cuti yang sudah lewat (contoh)
-    'annual_remaining': 12 - used - 3,
-    'pending_days': sumDays('pending'),
-    'permits_this_month': mine
+    'leave_days_used': days(approved.where((x) => x['kind'] == 'leave')),
+    'permit_days_used': days(approved.where((x) => x['kind'] == 'permit')),
+    'pending_days': days(thisYear.where((x) => x['status'] == 'pending')),
+    'by_type': [
+      for (final e in byType.entries)
+        // 'hours' tambahan mockup (belum di kontrak) untuk izin per jam.
+        {'name': e.key, 'days': e.value.days, 'hours': e.value.hours},
+    ],
+    'permits_this_month': thisYear
         .where(
           (x) =>
               x['kind'] == 'permit' &&
@@ -162,26 +216,43 @@ MockResponse _summary(MockRequest r) {
 MockResponse _list(MockRequest r) => MockResponse.ok(_mine(r.user));
 
 /// POST /mobile/leave-requests (multipart)
-/// Field: kind, type, start_date, end_date, all_day ('1'/'0'), start_time,
-/// end_time, reason, substitute_id, phone, attachment (file).
+/// Field: leave_type_id, kind, type (nama), start_date, end_date,
+/// all_day ('1'/'0'), start_time, end_time, reason, substitute_id, phone,
+/// attachment (file). Jenis dicari dari leave_type_id (cadangan: nama).
 MockResponse _create(MockRequest r) {
   final user = r.user;
   final b = r.body;
   final start = DateTime.parse(b['start_date']);
   final end = DateTime.parse(b['end_date'] ?? b['start_date']);
-  final allDay = b['all_day'] != '0';
+
+  final type = mockLeaveTypes
+      .where(
+        (t) =>
+            t['is_active'] == true &&
+            (t['id'] == b['leave_type_id'] || t['name'] == b['type']),
+      )
+      .firstOrNull;
+  if (type == null) {
+    throw MockResponse.error(422, 'Jenis izin/cuti tidak aktif.');
+  }
+  final allDay = type['unit'] != 'hour';
 
   if ((b['reason'] ?? '').toString().trim().isEmpty) {
     throw MockResponse.error(422, 'Alasan wajib diisi.');
   }
   var days = 0;
   for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
-    if (d.weekday <= DateTime.friday) days++;
+    if (type['unit'] != 'workday' || d.weekday <= DateTime.friday) days++;
   }
-  if (b['type'] == 'Sakit' && days > 1 && b['attachment'] == null) {
+  final needsAttachment = switch (type['attachment_rule']) {
+    'required' => true,
+    'required_over_days' => days > (type['attachment_over_days'] ?? 0),
+    _ => false,
+  };
+  if (needsAttachment && b['attachment'] == null) {
     throw MockResponse.error(
       422,
-      'Izin sakit lebih dari 1 hari wajib melampirkan surat dokter.',
+      '${type['name']} wajib melampirkan dokumen pendukung.',
     );
   }
 
@@ -200,8 +271,8 @@ MockResponse _create(MockRequest r) {
   final request = leaveRequest(
     'L${DateTime.now().millisecondsSinceEpoch}',
     userId: user.id,
-    kind: b['kind'] ?? 'permit',
-    type: b['type'] ?? 'Lainnya',
+    kind: type['group'],
+    type: type['name'],
     start: b['start_date'],
     end: b['end_date'] ?? b['start_date'],
     allDay: allDay,
@@ -214,7 +285,7 @@ MockResponse _create(MockRequest r) {
     reason: b['reason'],
     substitute: substitute?.toString(),
     phone: b['phone'],
-    attachment: b['attachment'],
+    attachment: type['attachment_rule'] == 'none' ? null : b['attachment'],
   );
   mockLeaveRequests.add(request);
   addApprovalForRequest(user, request); // muncul di Persetujuan Tim atasan

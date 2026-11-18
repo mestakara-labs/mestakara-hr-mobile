@@ -14,32 +14,73 @@ final _fri = DateTime(2026, 11, 20);
 final _sat = DateTime(2026, 11, 21);
 final _sun = DateTime(2026, 11, 22);
 
+// Jenis meniru seed backend (Bagian F1).
+const _annual = LeaveType(
+  id: 'lt-1',
+  group: 'leave',
+  name: 'Cuti Tahunan',
+  attendanceCode: 'C',
+  unit: 'workday',
+  attachmentRule: 'optional',
+);
+const _sick = LeaveType(
+  id: 'lt-2',
+  group: 'permit',
+  name: 'Sakit',
+  attendanceCode: 'S',
+  unit: 'day',
+  attachmentRule: 'required_over_days',
+  attachmentOverDays: 1,
+);
+const _family = LeaveType(
+  id: 'lt-3',
+  group: 'permit',
+  name: 'Keperluan Keluarga',
+  attendanceCode: 'I',
+  unit: 'day',
+  attachmentRule: 'optional',
+);
+const _late = LeaveType(
+  id: 'lt-4',
+  group: 'permit',
+  name: 'Datang Terlambat',
+  attendanceCode: 'K',
+  unit: 'hour',
+  attachmentRule: 'none',
+);
+const _maternity = LeaveType(
+  id: 'lt-7',
+  group: 'leave',
+  name: 'Cuti Melahirkan',
+  attendanceCode: 'C',
+  unit: 'day',
+  attachmentRule: 'required',
+);
+
 LeaveSubmission _leave({
+  LeaveType type = _annual,
   DateTime? start,
   DateTime? end,
   String reason = 'Acara keluarga',
+  List<int>? attachment,
 }) => LeaveSubmission(
-  kind: 'leave',
-  type: 'Cuti Tahunan',
+  leaveType: type,
   startDate: start ?? _mon,
   endDate: end ?? _mon,
-  allDay: true,
   reason: reason,
+  attachmentBytes: attachment,
 );
 
 LeaveSubmission _permit({
-  String type = 'Keperluan Keluarga',
+  LeaveType type = _family,
   DateTime? end,
-  bool allDay = true,
   String? startTime,
   String? endTime,
   List<int>? attachment,
 }) => LeaveSubmission(
-  kind: 'permit',
-  type: type,
+  leaveType: type,
   startDate: _mon,
   endDate: end ?? _mon,
-  allDay: allDay,
   startTime: startTime,
   endTime: endTime,
   reason: 'Keterangan',
@@ -59,10 +100,17 @@ void main() {
       );
     });
 
-    test('cuti di akhir pekan saja', () {
+    test('cuti hari kerja di akhir pekan saja', () {
       expect(
         validateLeaveSubmission(_leave(start: _sat, end: _sun)),
         'Rentang tanggal tidak berisi hari kerja.',
+      );
+    });
+
+    test('jenis satuan hari kalender boleh di akhir pekan', () {
+      expect(
+        validateLeaveSubmission(_permit(type: _sick).copyStart(_sat, _sat)),
+        isNull,
       );
     });
 
@@ -76,27 +124,64 @@ void main() {
     test('izin per jam dengan jam selesai sebelum mulai', () {
       expect(
         validateLeaveSubmission(
-          _permit(allDay: false, startTime: '10:00', endTime: '08:00'),
+          _permit(type: _late, startTime: '10:00', endTime: '08:00'),
         ),
         'Jam selesai harus setelah jam mulai.',
       );
     });
 
-    test('izin sakit > 1 hari tanpa surat dokter', () {
+    test('izin per jam valid -> null, allDay false', () {
+      final s = _permit(type: _late, startTime: '08:00', endTime: '10:00');
+      expect(validateLeaveSubmission(s), isNull);
+      expect(s.allDay, isFalse);
+    });
+
+    test('required_over_days: sakit > 1 hari tanpa lampiran ditolak', () {
       expect(
-        validateLeaveSubmission(_permit(type: 'Sakit', end: _fri)),
-        contains('surat keterangan dokter'),
+        validateLeaveSubmission(_permit(type: _sick, end: _fri)),
+        'Sakit lebih dari 1 hari wajib melampirkan dokumen pendukung.',
       );
     });
 
-    test('izin sakit > 1 hari dengan surat dokter -> null', () {
+    test('required_over_days: sakit 1 hari tanpa lampiran -> null', () {
+      expect(validateLeaveSubmission(_permit(type: _sick)), isNull);
+    });
+
+    test('required_over_days: sakit > 1 hari dengan lampiran -> null', () {
       expect(
         validateLeaveSubmission(
-          _permit(type: 'Sakit', end: _fri, attachment: [1, 2, 3]),
+          _permit(type: _sick, end: _fri, attachment: [1, 2, 3]),
         ),
         isNull,
       );
     });
+
+    test('required: lampiran selalu wajib', () {
+      expect(
+        validateLeaveSubmission(_leave(type: _maternity)),
+        'Cuti Melahirkan wajib melampirkan dokumen pendukung.',
+      );
+    });
+  });
+
+  group('LeaveType', () {
+    test('attachmentRequired mengikuti aturan', () {
+      expect(_family.attachmentRequired(10), isFalse);
+      expect(_sick.attachmentRequired(1), isFalse);
+      expect(_sick.attachmentRequired(2), isTrue);
+      expect(_maternity.attachmentRequired(1), isTrue);
+    });
+
+    test('allowsAttachment false hanya untuk none', () {
+      expect(_late.allowsAttachment, isFalse);
+      expect(_family.allowsAttachment, isTrue);
+    });
+  });
+
+  test('leaveDays mengikuti satuan jenis', () {
+    expect(leaveDays(_annual, _mon, _sun), 5); // hari kerja
+    expect(leaveDays(_sick, _mon, _sun), 7); // hari kalender
+    expect(leaveDays(_late, _mon, _mon), 1); // per jam = satu tanggal
   });
 
   test('countWorkDays melewati Sabtu & Minggu', () {
@@ -110,24 +195,28 @@ void main() {
     expect(permitHours('salah', '10:00'), 0);
   });
 
-  test('leaveWarnings: kurang dari H-3 dan melebihi sisa cuti', () {
+  test('leaveWarnings: hanya cek H-3, tanpa cek sisa cuti', () {
     const summary = LeaveSummary(
       year: 2026,
-      annualQuota: 12,
-      annualRemaining: 2,
-      annualUsed: 10,
+      leaveDaysUsed: 30,
+      permitDaysUsed: 0,
       pendingDays: 0,
+      byType: [],
       permitsThisMonth: 0,
       minNoticeDays: 3,
     );
-    final warnings = leaveWarnings(
-      summary: summary,
-      type: 'Cuti Tahunan',
-      start: _mon,
-      end: _fri,
-      today: _mon,
+    expect(
+      leaveWarnings(summary: summary, start: _mon, today: _mon),
+      ['Pengajuan kurang dari H-3 sebelum tanggal mulai.'],
     );
-    expect(warnings, hasLength(2));
+    expect(
+      leaveWarnings(
+        summary: summary,
+        start: _mon.add(const Duration(days: 3)),
+        today: _mon,
+      ),
+      isEmpty,
+    );
   });
 
   group('SubmitLeaveRequest', () {
@@ -150,4 +239,13 @@ void main() {
       verify(() => repo.submit(any())).called(1);
     });
   });
+}
+
+extension on LeaveSubmission {
+  LeaveSubmission copyStart(DateTime start, DateTime end) => LeaveSubmission(
+    leaveType: leaveType,
+    startDate: start,
+    endDate: end,
+    reason: reason,
+  );
 }

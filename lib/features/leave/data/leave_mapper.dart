@@ -6,12 +6,29 @@ import '../domain/leave_entities.dart';
 
 LeaveSummary leaveSummaryFromJson(Map<String, dynamic> j) => LeaveSummary(
   year: j['year'] ?? DateTime.now().year,
-  annualQuota: j['annual_quota'] ?? 0,
-  annualRemaining: j['annual_remaining'] ?? 0,
-  annualUsed: j['annual_used'] ?? 0,
+  leaveDaysUsed: j['leave_days_used'] ?? 0,
+  permitDaysUsed: j['permit_days_used'] ?? 0,
   pendingDays: j['pending_days'] ?? 0,
+  byType: [
+    for (final t in (j['by_type'] as List? ?? const []))
+      LeaveTypeTotal(
+        name: t['name'] ?? '',
+        days: t['days'] ?? 0,
+        hours: t['hours'] ?? 0, // opsional, belum ada di kontrak
+      ),
+  ],
   permitsThisMonth: j['permits_this_month'] ?? 0,
   minNoticeDays: j['min_notice_days'] ?? 3,
+);
+
+LeaveType leaveTypeFromJson(Map<String, dynamic> j) => LeaveType(
+  id: j['id'].toString(),
+  group: j['group'] ?? 'permit',
+  name: j['name'] ?? '',
+  attendanceCode: j['attendance_code'] ?? '',
+  unit: j['unit'] ?? 'day',
+  attachmentRule: j['attachment_rule'] ?? 'optional',
+  attachmentOverDays: j['attachment_over_days'],
 );
 
 // leaveRequestFromJson ada di lib/shared/data/leave_request_mapper.dart
@@ -25,8 +42,9 @@ Substitute substituteFromJson(Map<String, dynamic> j) => Substitute(
 
 /// Isian form → field multipart POST /mobile/leave-requests (tanpa lampiran).
 Map<String, dynamic> leaveSubmissionToFields(LeaveSubmission s) => {
-  'kind': s.kind,
-  'type': s.type,
+  'leave_type_id': s.leaveType.id,
+  'kind': s.kind, // turunan jenis; tetap dikirim agar server lama tidak rusak
+  'type': s.type, // nama jenis, idem
   'start_date': Fmt.apiDate(s.startDate),
   'end_date': Fmt.apiDate(s.endDate),
   'all_day': s.allDay ? '1' : '0',

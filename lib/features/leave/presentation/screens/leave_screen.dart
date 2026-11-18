@@ -12,7 +12,7 @@ import '../leave_providers.dart';
 
 /// Halaman Izin & Cuti (desain "Tahap Berikutnya / Izin & Cuti", LEAVE-01).
 ///
-/// Alur: kartu sisa cuti → tombol Ajukan Izin / Ajukan Cuti → riwayat
+/// Alur: kartu akumulasi izin & cuti tahun ini → tombol Ajukan Izin / Ajukan Cuti → riwayat
 /// pengajuan dengan filter status. Pengajuan yang masih menunggu bisa
 /// dibatalkan dengan menekan kartunya (LEAVE-06).
 class LeaveScreen extends ConsumerStatefulWidget {
@@ -107,10 +107,11 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
     );
   }
 
+  /// Kartu akumulasi izin & cuti tahun ini. Bukan saldo: Karyawan Casual
+  /// dibayar per hari kerja dan tidak punya hak cuti (keputusan pemilik
+  /// 18 Nov 2026).
   Widget _summaryCard(LeaveSummary s) {
-    final progress = s.annualQuota == 0
-        ? 0.0
-        : s.annualRemaining / s.annualQuota;
+    final white70 = AppText.custom(12, FontWeight.w500, Colors.white70);
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: GreenHeader(
@@ -119,47 +120,39 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Sisa Cuti Tahunan ${s.year}',
-                style: AppText.custom(12, FontWeight.w500, Colors.white70),
-              ),
+              Text('Akumulasi Izin & Cuti ${s.year}', style: white70),
               const SizedBox(height: 10),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    '${s.annualRemaining}',
-                    style: AppText.display(34, Colors.white),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      'dari ${s.annualQuota} hari',
-                      style: AppText.custom(
-                        13,
-                        FontWeight.w500,
-                        Colors.white70,
-                      ),
-                    ),
-                  ),
+                  _bigStat('${s.leaveDaysUsed}', 'hari cuti'),
+                  const SizedBox(width: 24),
+                  _bigStat('${s.permitDaysUsed}', 'hari izin'),
                 ],
               ),
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor: Colors.white24,
-                  color: const Color(0xFF4CC97A),
-                ),
-              ),
-              const SizedBox(height: 14),
+              if (s.byType.isEmpty)
+                Text('Belum ada izin atau cuti tahun ini.', style: white70)
+              else
+                for (final t in s.byType)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(t.name, style: white70)),
+                        Text(
+                          _typeTotal(t),
+                          style: AppText.custom(
+                            12,
+                            FontWeight.w700,
+                            Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              const SizedBox(height: 10),
               Row(
                 children: [
-                  _miniStat('${s.annualUsed} hari', 'Terpakai'),
-                  const SizedBox(width: 8),
                   _miniStat('${s.pendingDays} hari', 'Menunggu'),
                   const SizedBox(width: 8),
                   _miniStat('${s.permitsThisMonth} kali', 'Izin bulan ini'),
@@ -171,6 +164,27 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
       ),
     );
   }
+
+  /// "2 hari", "3 jam", atau "1 hari 2 jam".
+  static String _typeTotal(LeaveTypeTotal t) => [
+    if (t.days > 0 || t.hours == 0) '${t.days} hari',
+    if (t.hours > 0) '${t.hours} jam',
+  ].join(' ');
+
+  Widget _bigStat(String value, String label) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(value, style: AppText.display(34, Colors.white)),
+      const SizedBox(width: 6),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(
+          label,
+          style: AppText.custom(13, FontWeight.w500, Colors.white70),
+        ),
+      ),
+    ],
+  );
 
   Widget _miniStat(String value, String label) => Expanded(
     child: Container(

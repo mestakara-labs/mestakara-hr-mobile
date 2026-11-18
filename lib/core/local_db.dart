@@ -57,6 +57,19 @@ class LocalDb {
     // Contoh: if (oldV < 2) await db.execute('ALTER TABLE ... ADD COLUMN ...');
   }
 
+  // ------------------------------------------------------- attendance_queue
+
+  /// Jumlah absen di HP yang belum terkirim (semua akun), untuk header
+  /// `X-Pending-Events`. Aturannya sama dengan `unsentOf()` di
+  /// features/attendance/domain: yang ditolak server tidak dihitung.
+  static Future<int> countUnsentAttendance() async {
+    final db = await instance;
+    final rows = await db.rawQuery(
+      "SELECT COUNT(*) AS n FROM attendance_queue WHERE status != 'rejected'",
+    );
+    return (rows.first['n'] as int?) ?? 0;
+  }
+
   // ---------------------------------------------------------------- cache
 
   /// Simpan data JSON ke cache dengan kunci tertentu.

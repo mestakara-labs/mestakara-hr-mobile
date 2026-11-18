@@ -16,10 +16,14 @@ class _MockRepo extends Mock implements LeaveRepository {}
 
 const _summary = LeaveSummary(
   year: 2026,
-  annualQuota: 12,
-  annualRemaining: 9,
-  annualUsed: 3,
+  leaveDaysUsed: 5,
+  permitDaysUsed: 2,
   pendingDays: 3,
+  byType: [
+    LeaveTypeTotal(name: 'Cuti Tahunan', days: 5),
+    LeaveTypeTotal(name: 'Sakit', days: 2),
+    LeaveTypeTotal(name: 'Datang Terlambat', days: 0, hours: 2),
+  ],
   permitsThisMonth: 0,
   minNoticeDays: 3,
 );
@@ -59,7 +63,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('menampilkan sisa cuti dan riwayat pengajuan', (tester) async {
+  testWidgets('menampilkan akumulasi (bukan sisa cuti) dan riwayat', (
+    tester,
+  ) async {
     when(() => repo.summary()).thenAnswer((_) async => const Ok(_summary));
     when(() => repo.requests()).thenAnswer(
       (_) async => Ok([_request('L1', 'pending'), _request('L2', 'approved')]),
@@ -67,8 +73,15 @@ void main() {
 
     await pump(tester);
 
-    expect(find.text('Sisa Cuti Tahunan 2026'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
+    expect(find.text('Akumulasi Izin & Cuti 2026'), findsOneWidget);
+    expect(find.textContaining('Sisa'), findsNothing);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('hari cuti'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('hari izin'), findsOneWidget);
+    expect(find.text('5 hari'), findsOneWidget); // Cuti Tahunan
+    expect(find.text('2 hari'), findsOneWidget); // Sakit
+    expect(find.text('2 jam'), findsOneWidget); // Datang Terlambat
     expect(find.text('Cuti Tahunan · 3 hari'), findsNWidgets(2));
     expect(find.text('Disetujui'), findsWidgets);
   });

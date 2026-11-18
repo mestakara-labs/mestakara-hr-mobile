@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/env.dart';
 import '../mock/mock_server.dart';
+import 'local_db.dart';
 import 'platform/device_identity.dart';
 import 'token_storage.dart';
 
@@ -28,6 +29,7 @@ final plainDioProvider = Provider<Dio>((ref) => Api.plain);
 ///
 /// Yang diurus di sini:
 ///  - Menambah header `Authorization: Bearer <access token>`.
+///  - Menambah header `X-Pending-Events` ([PendingEventsInterceptor]).
 ///  - Jika server menjawab 401, tukar refresh token lalu ulangi request (7.5).
 ///  - Jika refresh gagal, panggil [onSessionExpired] (kembali ke login).
 ///  - Jika Env.useMock = true, jaringan diganti oleh MockServer (lib/mock).
@@ -51,6 +53,7 @@ class Api {
       ),
     );
     if (Env.useMock) dio.httpClientAdapter = MockServer();
+    dio.interceptors.add(PendingEventsInterceptor());
     if (withAuth) dio.interceptors.add(_AuthInterceptor());
     return dio;
   }
@@ -79,6 +82,35 @@ class Api {
       if (ApiException.from(e).isNetworkError) rethrow;
       return false;
     }
+  }
+}
+
+/// Menambah header `X-Pending-Events: <jumlah absen belum terkirim di HP>`
+/// di SETIAP request (termasuk login & refresh). Server menyimpannya agar
+/// Admin SDM di web bisa melihat "absen tertunda di HP".
+///
+/// Bila antrean tidak terbaca (mis. database belum siap), header tidak
+/// dikirim — request tidak boleh gagal karena header ini.
+class PendingEventsInterceptor extends Interceptor {
+  /// [count] bisa diganti di tes.
+  PendingEventsInterceptor({Future<int> Function()? count})
+    : _count = count ?? LocalDb.countUnsentAttendance;
+
+  static const header = 'X-Pending-Events';
+
+  final Future<int> Function() _count;
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    try {
+      options.headers[header] = '${await _count()}';
+    } catch (_) {
+      // Abaikan: lihat keterangan kelas.
+    }
+    handler.next(options);
   }
 }
 

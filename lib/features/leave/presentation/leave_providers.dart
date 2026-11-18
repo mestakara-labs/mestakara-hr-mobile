@@ -12,6 +12,11 @@ final leaveSummaryProvider = FutureProvider.autoDispose(
   (ref) async => (await ref.watch(leaveRepositoryProvider).summary()).valueOrThrow,
 );
 
+/// Jenis izin & cuti aktif dari server (dipakai kedua form pengajuan).
+final leaveTypesProvider = FutureProvider.autoDispose(
+  (ref) async => (await ref.watch(leaveRepositoryProvider).types()).valueOrThrow,
+);
+
 final leaveRequestsProvider = FutureProvider.autoDispose(
   (ref) async => (await ref.watch(leaveRepositoryProvider).requests()).valueOrThrow,
 );

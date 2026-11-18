@@ -24,12 +24,26 @@ DioException _http(int status, String message) {
 
 const _summary = LeaveSummary(
   year: 2026,
-  annualQuota: 12,
-  annualRemaining: 9,
-  annualUsed: 3,
+  leaveDaysUsed: 5,
+  permitDaysUsed: 2,
   pendingDays: 3,
+  byType: [
+    LeaveTypeTotal(name: 'Cuti Tahunan', days: 5),
+    LeaveTypeTotal(name: 'Sakit', days: 2),
+    LeaveTypeTotal(name: 'Datang Terlambat', days: 0, hours: 2),
+  ],
   permitsThisMonth: 0,
   minNoticeDays: 3,
+);
+
+const _sick = LeaveType(
+  id: 'lt-2',
+  group: 'permit',
+  name: 'Sakit',
+  attendanceCode: 'S',
+  unit: 'day',
+  attachmentRule: 'required_over_days',
+  attachmentOverDays: 1,
 );
 
 void main() {
@@ -39,11 +53,9 @@ void main() {
   setUpAll(() {
     registerFallbackValue(
       LeaveSubmission(
-        kind: 'leave',
-        type: 'Cuti Tahunan',
+        leaveType: _sick,
         startDate: DateTime(2026),
         endDate: DateTime(2026),
-        allDay: true,
         reason: '-',
       ),
     );
@@ -57,7 +69,13 @@ void main() {
   test('summary berhasil -> Ok', () async {
     when(() => remote.summary()).thenAnswer((_) async => _summary);
     final r = await repo.summary();
-    expect(r.valueOrNull?.annualRemaining, 9);
+    expect(r.valueOrNull?.leaveDaysUsed, 5);
+  });
+
+  test('types berhasil -> Ok berisi jenis dari server', () async {
+    when(() => remote.types()).thenAnswer((_) async => [_sick]);
+    final r = await repo.types();
+    expect(r.valueOrNull?.single.name, 'Sakit');
   });
 
   test('tanpa koneksi -> NetworkFailure', () async {
@@ -83,11 +101,9 @@ void main() {
     when(() => remote.submit(any())).thenThrow(_http(401, 'Unauthenticated'));
     final r = await repo.submit(
       LeaveSubmission(
-        kind: 'permit',
-        type: 'Sakit',
+        leaveType: _sick,
         startDate: DateTime(2026, 11, 17),
         endDate: DateTime(2026, 11, 17),
-        allDay: true,
         reason: 'Demam',
       ),
     );

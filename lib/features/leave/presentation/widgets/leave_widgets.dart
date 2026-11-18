@@ -263,3 +263,97 @@ class ApprovalFlowCard extends StatelessWidget {
     );
   }
 }
+
+/// Jam mulai–selesai untuk jenis izin per jam (satuan 'hour').
+class TimeRangeRow extends StatelessWidget {
+  const TimeRangeRow({
+    super.key,
+    required this.start,
+    required this.end,
+    required this.onStartChanged,
+    required this.onEndChanged,
+  });
+
+  final TimeOfDay start;
+  final TimeOfDay end;
+  final ValueChanged<TimeOfDay> onStartChanged;
+  final ValueChanged<TimeOfDay> onEndChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _box(context, 'Jam Mulai', start, onStartChanged)),
+      const SizedBox(width: 10),
+      Expanded(child: _box(context, 'Jam Selesai', end, onEndChanged)),
+    ],
+  );
+
+  Widget _box(
+    BuildContext context,
+    String label,
+    TimeOfDay value,
+    ValueChanged<TimeOfDay> onPicked,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FieldLabel(label),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: AppColors.borderStrong),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        icon: const Icon(Icons.schedule, size: 18),
+        label: Text(
+          hhmm(value).replaceAll(':', '.'),
+          style: AppText.custom(13, FontWeight.w500),
+        ),
+        onPressed: () async {
+          final t = await showTimePicker(context: context, initialTime: value);
+          if (t != null) onPicked(t);
+        },
+      ),
+    ],
+  );
+}
+
+/// TimeOfDay → '08:00'
+String hhmm(TimeOfDay t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// Lampiran sesuai aturan jenis dari server: disembunyikan bila 'none',
+/// berlabel wajib (*) bila [required].
+class LeaveAttachmentField extends StatelessWidget {
+  const LeaveAttachmentField({
+    super.key,
+    required this.allowed,
+    required this.required,
+    required this.file,
+    required this.onChanged,
+  });
+
+  final bool allowed;
+  final bool required;
+  final PlatformFile? file;
+  final ValueChanged<PlatformFile?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!allowed) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel(required ? 'Lampiran *' : 'Lampiran (opsional)'),
+        AttachmentField(
+          file: file,
+          emptyLabel: required
+              ? 'Lampirkan dokumen pendukung (PDF/JPG)'
+              : 'Tambah lampiran (PDF/JPG)',
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}

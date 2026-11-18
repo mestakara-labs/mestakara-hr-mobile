@@ -19,8 +19,9 @@ final _approvals = <Map<String, dynamic>>[
     'employee': _employee('Siti Rahmawati', 'Pemetik Teh', '2026010112'),
     'request': mockLeaveRequests.firstWhere((x) => x['id'] == 'L1'),
     'team_warning': '1 anggota tim juga cuti pada 12 Nov',
-    'leave_balance_before': 9,
-    'leave_balance_after': 6,
+    // leave_balance_before/after tidak dikirim lagi: Karyawan Casual tidak
+    // punya saldo cuti (keputusan pemilik 18 Nov 2026). Kartu "Sisa cuti"
+    // di detail persetujuan otomatis tersembunyi bila field ini kosong.
     'team_availability': [
       {'date': '2026-11-11', 'present': 7, 'total': 8},
       {'date': '2026-11-12', 'present': 6, 'total': 8},

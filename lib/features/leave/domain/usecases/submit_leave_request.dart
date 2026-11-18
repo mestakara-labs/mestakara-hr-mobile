@@ -20,51 +20,52 @@ class SubmitLeaveRequest {
 }
 
 /// Pesan kesalahan isian, atau null bila boleh dikirim.
+///
+/// Aturan mengikuti jenis dari server ([LeaveType]): satuan (hari / hari
+/// kerja / jam) dan aturan lampiran.
 String? validateLeaveSubmission(LeaveSubmission s) {
+  final t = s.leaveType;
   if (s.endDate.isBefore(s.startDate)) {
     return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
   }
-  if (s.isLeave) {
-    if (countWorkDays(s.startDate, s.endDate) == 0) {
-      return 'Rentang tanggal tidak berisi hari kerja.';
+  if (t.isHourly) {
+    if (permitHours(s.startTime ?? '', s.endTime ?? '') <= 0) {
+      return 'Jam selesai harus setelah jam mulai.';
     }
-    if (s.reason.trim().isEmpty) return 'Alasan cuti wajib diisi.';
-    return null;
+  } else if (leaveDays(t, s.startDate, s.endDate) == 0) {
+    return 'Rentang tanggal tidak berisi hari kerja.';
   }
-
-  if (!s.allDay && permitHours(s.startTime ?? '', s.endTime ?? '') <= 0) {
-    return 'Jam selesai harus setelah jam mulai.';
+  if (s.reason.trim().isEmpty) {
+    return t.isLeave ? 'Alasan cuti wajib diisi.' : 'Keterangan wajib diisi.';
   }
-  if (s.reason.trim().isEmpty) return 'Keterangan wajib diisi.';
-  final days = countWorkDays(s.startDate, s.endDate);
-  if (needsDoctorLetter(s.type, allDay: s.allDay, days: days) &&
+  if (t.attachmentRequired(leaveDays(t, s.startDate, s.endDate)) &&
       !s.hasAttachment) {
-    return 'Izin sakit lebih dari 1 hari wajib melampirkan surat keterangan dokter.';
+    return t.attachmentHint ?? '${t.name} wajib melampirkan dokumen pendukung.';
   }
   return null;
 }
 
 /// Peringatan cuti yang tidak memblokir pengiriman (LEAVE-08): server yang
 /// memutuskan. [today] = tanggal hari ini tanpa jam.
+///
+/// Tidak ada lagi cek "melebihi sisa cuti": Karyawan Casual tidak punya
+/// saldo cuti (keputusan pemilik 18 Nov 2026).
 List<String> leaveWarnings({
   required LeaveSummary summary,
-  required String type,
   required DateTime start,
-  required DateTime end,
   required DateTime today,
-}) {
-  final days = countWorkDays(start, end);
-  return [
-    if (start.difference(today).inDays < summary.minNoticeDays)
-      'Pengajuan kurang dari H-${summary.minNoticeDays} sebelum tanggal mulai.',
-    if (type == 'Cuti Tahunan' && days > summary.annualRemaining)
-      'Durasi $days hari melebihi sisa cuti tahunan (${summary.annualRemaining} hari).',
-  ];
-}
+}) => [
+  if (start.difference(today).inDays < summary.minNoticeDays)
+    'Pengajuan kurang dari H-${summary.minNoticeDays} sebelum tanggal mulai.',
+];
 
-/// Surat dokter wajib untuk izin sakit lebih dari 1 hari (LEAVE-04).
-bool needsDoctorLetter(String type, {required bool allDay, required int days}) =>
-    type == 'Sakit' && allDay && days > 1;
+/// Durasi dalam hari sesuai satuan jenis: 'workday' = Senin–Jumat,
+/// 'day' = hari kalender, 'hour' = 1 (izin per jam hanya satu tanggal).
+int leaveDays(LeaveType type, DateTime start, DateTime end) {
+  if (type.isHourly) return 1;
+  if (type.unit == 'workday') return countWorkDays(start, end);
+  return end.isBefore(start) ? 0 : end.difference(start).inDays + 1;
+}
 
 /// Jumlah hari kerja (Senin–Jumat) dari [start] sampai [end].
 /// Server tetap menghitung ulang dari jadwal shift (LEAVE-02).

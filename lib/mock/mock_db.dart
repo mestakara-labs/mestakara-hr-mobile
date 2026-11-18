@@ -89,6 +89,10 @@ class MockDb {
     ),
   ];
 
+  /// Header X-Pending-Events terakhir per akun (meniru
+  /// user_devices.pending_events_count & pending_reported_at).
+  static final pendingEvents = <String, ({int count, DateTime reportedAt})>{};
+
   /// Ikatan akun ↔ device_id (AUTH-07). Diisi saat login pertama.
   static final boundDevices = <String, ({String deviceId, String deviceName, DateTime boundAt})>{};
 

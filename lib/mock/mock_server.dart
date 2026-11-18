@@ -63,6 +63,7 @@ class MockServer implements HttpClientAdapter {
     }
 
     final request = MockRequest.from(options);
+    _recordPendingEvents(request);
     MockResponse response;
     try {
       final match = _findRoute(request);
@@ -83,6 +84,15 @@ class MockServer implements HttpClientAdapter {
         'x-server-time': [DateTime.now().toIso8601String()],
       },
     );
+  }
+
+  /// Meniru server: simpan header X-Pending-Events ke perangkat akun
+  /// (user_devices.pending_events_count). Lihat [MockDb.pendingEvents].
+  void _recordPendingEvents(MockRequest request) {
+    final count = int.tryParse(request.pendingEvents ?? '');
+    final user = MockDb.userFromAccessToken(request.token);
+    if (count == null || user == null) return;
+    MockDb.pendingEvents[user.id] = (count: count, reportedAt: DateTime.now());
   }
 
   MockHandler? _findRoute(MockRequest request) {
@@ -135,6 +145,7 @@ class MockRequest {
     required this.query,
     required this.body,
     required this.token,
+    this.pendingEvents,
   });
 
   final String method;
@@ -142,6 +153,7 @@ class MockRequest {
   final Map<String, dynamic> query;
   final Map<String, dynamic> body;
   final String? token;
+  final String? pendingEvents; // header X-Pending-Events
   final Map<String, String> params = {};
 
   factory MockRequest.from(RequestOptions o) {
@@ -168,6 +180,7 @@ class MockRequest {
       query: o.queryParameters,
       body: body,
       token: auth?.replaceFirst('Bearer ', ''),
+      pendingEvents: o.headers['X-Pending-Events']?.toString(),
     );
   }
 
