@@ -123,6 +123,47 @@ Belum dipakai (fitur tambahan, tidak membuat aplikasi rusak):
 Tes: `flutter analyze` bersih, `check_imports` lulus. Tes folder locations, organization, leave, approval,
 attendance, notifications, home, dan auth lulus (total 223 tes).
 
+## Uji emulator terhadap backend asli (20 Nov 2026, 21.35–22.00 WIB)
+
+Lingkungan: emulator-5554, `env/local.json` (USE_MOCK=false, `http://10.0.2.2:8000/api/v1`, fake GPS di lokasi demo),
+APK debug dari commit 0861433. Akun: uji.casual dan uji.atasan. Uji dijalankan dengan Maestro.
+
+| # | Langkah | Hasil |
+|---|---|---|
+| 1 | Login uji.casual, beranda | **Berhasil.** Shift "Demo Mobile Pagi · 07.00–17.00" tampil. Chip NIK kosong (diperbaiki, lihat di bawah). |
+| 2 | Absen masuk + mood + curhat bernama (online) | **Ditolak server** `outside_window` ("Di luar jendela absen masuk shift."), karena uji jalan pukul 21.39 sedangkan masuk hanya sampai 17.00. Aplikasi menampilkan penolakan dengan benar. Mood/curhat ikut ditolak, jadi tidak tersimpan. |
+| 2b | Absen masuk + curhat **anonim** (offline) | Tersimpan di antrean, lalu tersinkron. **BUG APLIKASI** (diperbaiki): `device_time` dikirim tanpa offset, sehingga server mencatat 21.42 WIB sebagai 04.42 tanggal 21 Nov dan **menerimanya** sebagai absen masuk palsu. api-78 sudah menghapus data itu dan menambah pengaman di server. |
+| 3 | Izin Sakit (1 hari) dan Cuti Tahunan (23 Nov, H+3) | **Berhasil.** Jenis dari server tampil, banner lampiran Sakit tampil. Kartu Akumulasi: menunggu 2 hari, izin bulan ini 1 kali. |
+| 4 | Catat lembur 20 Nov 16.00–18.00 | **Berhasil** (status Menunggu). Catatan backend: lembur tumpang tindih dengan shift (selesai 17.00) tetap diterima. |
+| 5 | Mode offline | **Berhasil sebagian.** Mode pesawat, absen tersimpan "Menunggu sinyal", jaringan dinyalakan, tersinkron otomatis. Absen pulang tidak bisa diuji karena belum ada absen masuk hari itu. Hasil sinkron memperlihatkan bug di 2b. |
+| 6 | Logout, login uji.atasan, absenkan bawahan, persetujuan | Login **berhasil**. Absenkan ACEP MAULANA: masuk **ditolak** `outside_window` (benar), pulang **diterima** (tanda "oleh atasan"). Persetujuan: 3 pengajuan uji.casual (izin, cuti, lembur) **disetujui**, lalu diteruskan ke Admin SDM. **BUG APLIKASI** (diperbaiki): lembur tampil sebagai "Izin Lembur" berlabel "Izin" dan tidak dihitung di ringkasan. |
+| 7 | Riwayat, jadwal, notifikasi (uji.atasan) | **Berhasil.** Riwayat kosong (benar). Jadwal 20–30 Nov "DM" dan tanggal tanpa jadwal tampil "–" (Libur). Tiga notifikasi pengajuan tampil, dan "Tandai semua dibaca" tersimpan di server (setelah dibuka ulang tetap 0 belum dibaca). |
+
+Data yang tersisa untuk uji web:
+
+- **Verifikasi Pengajuan**: 3 pengajuan uji.casual berstatus `pending_hr`.
+- **Absen Bertanda**: 1 absen pulang ACEP MAULANA oleh atasan, 20 Nov 21.54.
+
+Belum ada absen mood/curhat yang **diterima**. Semua absen masuk hari ini ditolak karena di luar jendela, dan absen
+offline yang sempat diterima sudah dihapus. Uji absen dengan mood/curhat perlu diulang besok mulai pukul 04.00.
+
+Perbaikan aplikasi dari uji ini:
+
+- `1d40c6b`: `device_time` dikirim dengan offset (`Fmt.apiDateTime`), dan antrean lama ditulis ulang saat dikirim.
+- `0e5a806`: persetujuan membedakan Cuti/Izin/Lembur/Dinas Luar (badge, judul, ringkasan `pending_overtime` /
+  `pending_field_duty`). Karyawan tanpa NIK menampilkan "No. Reg …".
+
+Kedua perbaikan lulus unit/widget test, tapi **belum diverifikasi di emulator**. Pemasangan ulang APK gagal dengan
+`INSTALL_FAILED_INSUFFICIENT_STORAGE`: sisa ruang sekitar 486 MB, sedangkan APK debug 212 MB. Uninstall tidak dilakukan
+karena akan mengganti `device_id`, sehingga kedua akun demo kena `device_bound` sampai Admin melepas ikatan HP.
+
+Temuan untuk backend (dikirim ke api-78):
+
+- `today.shift.checkin_close` = mulai + toleransi (07.10), tetapi server menerima absen masuk sampai selesai shift
+  (17.00). Aplikasi menampilkan "Jendela absen masuk 04.00 – 07.10", yang menyesatkan. Perlu disepakati apakah field
+  itu batas tepat waktu atau batas jendela.
+- Lembur yang tumpang tindih dengan jam shift diterima.
+
 ## Koordinasi
 
 - design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).
