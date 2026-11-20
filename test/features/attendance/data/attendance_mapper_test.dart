@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mestakara_hr_mobile/core/formatters.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mestakara_hr_mobile/features/attendance/data/attendance_mapper.dart';
 import 'package:mestakara_hr_mobile/features/attendance/domain/attendance_entities.dart';
@@ -59,7 +60,7 @@ void main() {
       expect(payload, {
         'id': 'E1',
         'event_type': 'clock_in',
-        'device_time': DateTime(2026, 11, 16, 7, 45, 10).toIso8601String(),
+        'device_time': Fmt.apiDateTime(DateTime(2026, 11, 16, 7, 45, 10)),
         'latitude': -6.77125,
         'longitude': 107.61072,
         'accuracy_m': 7.5,

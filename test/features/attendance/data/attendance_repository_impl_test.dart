@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mestakara_hr_mobile/core/formatters.dart';
 import 'package:mestakara_hr_mobile/core/domain/failure.dart';
 import 'package:mestakara_hr_mobile/core/domain/result.dart';
 import 'package:mestakara_hr_mobile/features/attendance/data/attendance_remote_data_source.dart';
@@ -101,7 +102,7 @@ void main() {
       ),
     );
 
-    test('absen sendiri ke /mobile/attendance-events, payload apa adanya', () async {
+    test('absen sendiri ke /mobile/attendance-events, device_time dengan offset', () async {
       answer([
         {'id': 'A', 'status': 'accepted'},
       ]);
@@ -111,7 +112,12 @@ void main() {
       expect(captured[0], '/mobile/attendance-events');
       expect(captured[1], {
         'events': [
-          {'id': 'A', 'is_offline': false},
+          {
+            'id': 'A',
+            'is_offline': false,
+            // Ditulis ulang dari QueuedEvent.deviceTime, selalu dengan offset.
+            'device_time': Fmt.apiDateTime(queued('A').deviceTime),
+          },
         ],
       });
       expect(results.single.accepted, isTrue);

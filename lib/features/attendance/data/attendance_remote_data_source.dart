@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/formatters.dart';
 import '../../../core/local_db.dart';
 import '../domain/attendance_entities.dart';
 import 'attendance_mapper.dart';
@@ -44,7 +45,14 @@ class AttendanceRemoteDataSource {
   Future<List<SyncResult>> sendEvents(String kind, List<QueuedEvent> events) async {
     final res = await _dio.post(
       endpointFor(kind),
-      data: {'events': events.map((e) => e.payload).toList()},
+      data: {
+        'events': [
+          // device_time ditulis ulang dengan offset: antrean dari versi
+          // lama menyimpannya tanpa offset (dibaca server sebagai UTC).
+          for (final e in events)
+            {...e.payload, 'device_time': Fmt.apiDateTime(e.deviceTime)},
+        ],
+      },
     );
     return (res.data['data'] as List)
         .cast<Map<String, dynamic>>()

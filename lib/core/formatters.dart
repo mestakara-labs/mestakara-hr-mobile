@@ -33,6 +33,18 @@ class Fmt {
   /// 2026-11-03 (format tanggal untuk API)
   static String apiDate(DateTime t) => DateFormat('yyyy-MM-dd').format(t);
 
+  /// 2026-11-20T21:42:26+07:00 — waktu kejadian untuk API, SELALU dengan
+  /// offset zona waktu HP. Tanpa offset, server membacanya sebagai UTC
+  /// sehingga jam bergeser 7 jam (absen malam pindah ke hari berikutnya).
+  static String apiDateTime(DateTime t) {
+    final local = t.toLocal();
+    final offset = local.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hh = offset.inHours.abs().toString().padLeft(2, '0');
+    final mm = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    return "${DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(local)}$sign$hh:$mm";
+  }
+
   /// 2026-11 (format bulan untuk API)
   static String apiMonth(DateTime t) => DateFormat('yyyy-MM').format(t);
 

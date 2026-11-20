@@ -105,7 +105,7 @@ String clockEventTypeToApi(ClockEventType t) => t.isClockIn ? 'clock_in' : 'cloc
 Map<String, dynamic> clockEventToPayload(ClockEvent e, {required String deviceId}) => {
   'id': e.id,
   'event_type': clockEventTypeToApi(e.type),
-  'device_time': e.deviceTime.toIso8601String(),
+  'device_time': Fmt.apiDateTime(e.deviceTime),
   'latitude': e.latitude,
   'longitude': e.longitude,
   'accuracy_m': e.accuracyM,
