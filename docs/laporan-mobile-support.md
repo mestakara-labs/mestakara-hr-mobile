@@ -176,6 +176,33 @@ Aplikasi sudah disesuaikan:
 - Mock ikut diubah.
 - Pesan `overlap_shift` tampil apa adanya dari server.
 
+## Lanjutan uji emulator (20 Nov 2026, 22.10–22.25 WIB)
+
+- **Aplikasi di emulator sempat terhapus.** Penyebabnya pemasangan ulang yang gagal karena storage penuh. ID perangkat
+  pun berganti, sehingga login ditolak `device_bound`. api-78 melepas ikatan HP uji.casual dan uji.atasan, lalu APK
+  baru dipasang bersih.
+- **Tampilan "Jadwal Minggu Ini" di beranda diperbaiki** (e53802d, permintaan pemilik).
+  - Sebelumnya tujuh kolom dipaksa muat satu baris, sehingga nama shift panjang dari server ("Demo Mobile Pagi",
+    "Tanpa jadwal") membungkus dan bertumpuk di chip.
+  - Kini setiap hari berupa kartu dengan lebar tetap (88 dp) yang bisa digeser ke samping. Hari ini otomatis terlihat
+    dan berlabel "Hari ini".
+  - Chip berisi kode shift ("DM") atau "Libur". Jam shift ("07.00–17.00") atau keterangan ("Tanpa jadwal", nama hari
+    libur) ditulis di bawahnya, maksimal 2 baris.
+  - Sudah diverifikasi di emulator dengan data asli.
+- **Jendela absen** tampil "04.00 – 17.00" dengan baris "Tepat waktu sampai 07.10". Diverifikasi di emulator.
+- **Perbaikan zona waktu terverifikasi.** Absen masuk offline pukul 22.20 tersinkron dan ditolak `outside_window`
+  dengan jam yang benar. Sebelumnya absen semacam ini diterima sebagai jam 05.20 hari berikutnya.
+- **Bug baru diperbaiki** (7f56a43): tombol Back dari halaman hasil absen dan dari "Absen Tertunda" (dibuka dari
+  halaman hasil) menutup aplikasi, karena `context.go` mengganti seluruh tumpukan halaman. Kini halaman hasil
+  menggantikan layar absen, dan Absen Tertunda dibuka di atas beranda.
+- **Belum diuji:**
+  - lembur yang tumpang tindih dengan shift (`overlap_shift`);
+  - perbaikan Back di emulator;
+  - label lembur di Persetujuan pada APK baru.
+
+  Server API :8000 dihentikan Claude Code karena memori PC kritis. Lanjutkan setelah pemilik menjalankan
+  `php artisan serve --port=8000` dari terminalnya sendiri.
+
 ## Koordinasi
 
 - design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).
