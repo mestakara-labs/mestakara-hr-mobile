@@ -150,7 +150,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      'pengajuan · ${s.pendingLeave} cuti, ${s.pendingPermit} izin',
+                      'pengajuan · ${s.breakdown}',
                       style: AppText.custom(
                         13,
                         FontWeight.w500,
@@ -206,7 +206,7 @@ class _ApprovalCard extends StatelessWidget {
             badge: r.isPending
                 ? StatusPill(
                     item.kindLabel,
-                    tone: r.isLeave ? Tone.blue : Tone.orange,
+                    tone: r.kindTone,
                   )
                 : StatusPill(r.statusLabel, tone: r.statusTone),
           ),

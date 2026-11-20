@@ -163,6 +163,8 @@ MockResponse _list(MockRequest r) {
       'pending': count('pending'),
       'pending_leave': count('pending', 'leave'),
       'pending_permit': count('pending', 'permit'),
+      'pending_overtime': count('pending', 'overtime'),
+      'pending_field_duty': count('pending', 'field_duty'),
       'approved_this_month': 14 + count('approved'),
       'rejected_this_month': count('rejected'),
       'team_on_leave_today': 2,

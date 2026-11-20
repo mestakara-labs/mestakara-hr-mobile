@@ -169,7 +169,10 @@ class _Header extends StatelessWidget {
                         Text(user.name, style: AppText.custom(18, FontWeight.w700, Colors.white)),
                         const SizedBox(height: 2),
                         Text(
-                          'NIK ${user.nik} · No. Reg ${user.registrationNumber}',
+                          [
+                            if (user.nik.trim().isNotEmpty) 'NIK ${user.nik}',
+                            if (user.registrationNumber.trim().isNotEmpty) 'No. Reg ${user.registrationNumber}',
+                          ].join(' · '),
                           style: AppText.custom(12, FontWeight.w400, Colors.white70),
                         ),
                         const SizedBox(height: 6),

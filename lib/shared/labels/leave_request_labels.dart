@@ -7,11 +7,33 @@ import '../widgets/badges.dart';
 /// Dipakai bersama oleh fitur izin & cuti dan fitur persetujuan, karena itu
 /// diletakkan di lib/shared/ (fitur hanya boleh import `domain/` fitur lain).
 extension LeaveRequestLabels on LeaveRequest {
-  /// "Cuti Tahunan · 3 hari" atau "Izin Sakit · 1 hari".
+  /// Nama kelompok untuk badge: "Cuti", "Izin", "Lembur", "Dinas Luar".
+  String get kindName => switch (kind) {
+    'leave' => 'Cuti',
+    'overtime' => 'Lembur',
+    'field_duty' => 'Dinas Luar',
+    _ => 'Izin',
+  };
+
+  /// Nama pengajuan: "Cuti Tahunan", "Izin Sakit", "Lembur", "Dinas Luar".
+  String get typeLabel => switch (kind) {
+    'leave' => type,
+    'overtime' || 'field_duty' => kindName,
+    _ => 'Izin $type',
+  };
+
+  /// Warna badge per kelompok.
+  Tone get kindTone => switch (kind) {
+    'leave' => Tone.blue,
+    'overtime' => Tone.indigo,
+    'field_duty' => Tone.green,
+    _ => Tone.orange,
+  };
+
+  /// "Cuti Tahunan · 3 hari", "Izin Sakit · 1 hari", atau "Lembur · 2 jam".
   String get title {
-    final name = isLeave ? type : 'Izin $type';
     final duration = allDay ? '$durationDays hari' : '$durationHours jam';
-    return '$name · $duration';
+    return '$typeLabel · $duration';
   }
 
   /// "11 – 13 Nov 2026" atau "15 Okt 2026 · 08.00 – 10.00".

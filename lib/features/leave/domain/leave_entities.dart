@@ -113,8 +113,10 @@ class LeaveRequest {
   });
 
   final String id;
-  final String kind; // 'leave' (cuti) | 'permit' (izin)
-  final String type; // mis. 'Cuti Tahunan', 'Sakit', 'Datang Terlambat'
+  /// 'leave' (cuti) | 'permit' (izin) | 'overtime' (lembur) | 'field_duty'
+  /// (dinas luar). Dua jenis terakhir hanya muncul di daftar persetujuan.
+  final String kind;
+  final String type; // mis. 'Cuti Tahunan', 'Sakit', 'Lembur'
   final DateTime startDate;
   final DateTime endDate;
   final bool allDay; // false = izin per jam
@@ -140,6 +142,8 @@ class LeaveRequest {
   bool get isWaitingHr => stage == 'pending_hr';
 
   bool get isLeave => kind == 'leave';
+  bool get isOvertime => kind == 'overtime';
+  bool get isFieldDuty => kind == 'field_duty';
   bool get isPending => status == 'pending';
 }
 

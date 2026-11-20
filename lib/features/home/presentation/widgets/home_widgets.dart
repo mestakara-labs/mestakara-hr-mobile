@@ -71,7 +71,7 @@ class HomeHeader extends StatelessWidget {
           spacing: 8,
           runSpacing: 6,
           children: [
-            _darkChip('NIK ${user.nik}'),
+            _darkChip(user.idLabel),
             _darkChip(user.employmentStatus),
             _onlineChip(online),
           ],

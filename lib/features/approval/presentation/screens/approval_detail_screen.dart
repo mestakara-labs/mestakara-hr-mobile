@@ -125,7 +125,7 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                r.isLeave ? r.type : 'Izin ${r.type}',
+                r.typeLabel,
                 style: AppText.sectionTitle,
               ),
               const SizedBox(height: 8),

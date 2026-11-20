@@ -94,7 +94,7 @@ class _RejectApprovalScreenState extends ConsumerState<RejectApprovalScreen> {
           Text(
             detail == null
                 ? 'Tolak pengajuan?'
-                : 'Tolak pengajuan ${detail.request.isLeave ? 'cuti' : 'izin'}?',
+                : 'Tolak pengajuan ${detail.request.kindName.toLowerCase()}?',
             style: AppText.custom(20, FontWeight.w700),
           ),
           const SizedBox(height: 6),

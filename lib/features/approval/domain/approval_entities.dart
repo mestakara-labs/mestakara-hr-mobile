@@ -12,6 +12,8 @@ class ApprovalSummary {
     required this.pending,
     required this.pendingLeave,
     required this.pendingPermit,
+    this.pendingOvertime = 0,
+    this.pendingFieldDuty = 0,
     required this.approvedThisMonth,
     required this.rejectedThisMonth,
     required this.teamOnLeaveToday,
@@ -20,9 +22,22 @@ class ApprovalSummary {
   final int pending;
   final int pendingLeave;
   final int pendingPermit;
+  final int pendingOvertime;
+  final int pendingFieldDuty;
   final int approvedThisMonth;
   final int rejectedThisMonth;
   final int teamOnLeaveToday;
+}
+
+extension ApprovalSummaryBreakdown on ApprovalSummary {
+  /// "1 cuti, 1 izin, 1 lembur". Cuti & izin selalu ditulis; lembur dan
+  /// dinas luar hanya bila ada.
+  String get breakdown => [
+    '$pendingLeave cuti',
+    '$pendingPermit izin',
+    if (pendingOvertime > 0) '$pendingOvertime lembur',
+    if (pendingFieldDuty > 0) '$pendingFieldDuty dinas luar',
+  ].join(', ');
 }
 
 /// Daftar pengajuan + ringkasannya.

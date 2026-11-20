@@ -94,7 +94,7 @@ class PersonDetailCard extends StatelessWidget {
                   children: [
                     Text(user.name, style: AppText.custom(15, FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text('NIK ${user.nik} · ${user.employmentStatus}', style: AppText.caption),
+                    Text('${user.idLabel} · ${user.employmentStatus}', style: AppText.caption),
                   ],
                 ),
               ),

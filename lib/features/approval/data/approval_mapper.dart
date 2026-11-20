@@ -10,6 +10,8 @@ ApprovalSummary approvalSummaryFromJson(Map<String, dynamic> j) =>
       pending: j['pending'] ?? 0,
       pendingLeave: j['pending_leave'] ?? 0,
       pendingPermit: j['pending_permit'] ?? 0,
+      pendingOvertime: j['pending_overtime'] ?? 0,
+      pendingFieldDuty: j['pending_field_duty'] ?? 0,
       approvedThisMonth: j['approved_this_month'] ?? 0,
       rejectedThisMonth: j['rejected_this_month'] ?? 0,
       teamOnLeaveToday: j['team_on_leave_today'] ?? 0,

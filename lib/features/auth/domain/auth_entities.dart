@@ -52,6 +52,14 @@ class AppUser {
   final String email;
   final String nik;
   final String registrationNumber;
+
+  /// Pengenal singkat untuk tampilan: "NIK 123" atau, bila NIK kosong
+  /// (umumnya Karyawan Casual), "No. Reg 7530".
+  String get idLabel => nik.trim().isNotEmpty
+      ? 'NIK $nik'
+      : registrationNumber.trim().isNotEmpty
+      ? 'No. Reg $registrationNumber'
+      : '-';
   final String positionName;
   final String subUnitName;
   final String employmentStatus; // mis. "Karyawan Casual"
