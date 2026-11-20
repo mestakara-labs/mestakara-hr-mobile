@@ -96,7 +96,11 @@ class ClockResultScreen extends ConsumerWidget {
             ? AppButton(
                 label: 'Lihat Absen Tertunda',
                 kind: ButtonKind.soft,
-                onPressed: () => context.go('/pending'),
+                // Beranda dulu, lalu Absen Tertunda di atasnya: tombol Back
+                // kembali ke beranda, bukan keluar aplikasi.
+                onPressed: () => context
+                  ..go('/home')
+                  ..push('/pending'),
               )
             : AppButton(
                 label: 'Lihat Riwayat Absensi',

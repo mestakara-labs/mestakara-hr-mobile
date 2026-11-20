@@ -78,7 +78,9 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
     if (!mounted) return;
     switch (result) {
       case Ok(value: final outcome):
-        context.go('/clock-result', extra: outcome);
+        // Ganti layar absen dengan hasilnya (Back → beranda, bukan keluar
+        // aplikasi dan bukan kembali ke form absen).
+        context.pushReplacement('/clock-result', extra: outcome);
       case Err(:final failure):
         showMessage(context, 'Absen gagal disimpan: ${failure.message}', error: true);
     }
