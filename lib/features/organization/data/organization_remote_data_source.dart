@@ -15,12 +15,13 @@ class OrganizationRemoteDataSource {
   final Dio _dio;
 
   /// GET /mobile/work-group
-  Future<WorkGroup> workGroup() async {
+  /// null = karyawan bukan anggota regu mana pun.
+  Future<WorkGroup?> workGroup() async {
     final json = await cachedFetch('work_group', () async {
       final res = await _dio.get('/mobile/work-group');
       return res.data['data'];
     });
-    return workGroupFromJson(json);
+    return json == null ? null : workGroupFromJson(json);
   }
 
   /// GET /mobile/assignment-history

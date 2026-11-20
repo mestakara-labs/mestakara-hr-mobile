@@ -24,4 +24,7 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 
   @override
   Future<Result<List<AppNotification>>> list() => guard(_remote.list);
+
+  @override
+  Future<Result<void>> markAllRead() => guard(_remote.markAllRead);
 }

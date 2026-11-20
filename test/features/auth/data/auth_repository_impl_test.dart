@@ -223,6 +223,17 @@ void main() {
           'device_name': 'Samsung A14',
         },
       );
+      expect(
+        loginToFields(
+          login: 'siti.rahma',
+          password: 'rahasia',
+          deviceId: 'uuid-1',
+          deviceName: 'Samsung A14',
+          platform: 'android',
+          osVersion: '14',
+        ),
+        containsPair('os_version', '14'),
+      );
     });
   });
 }

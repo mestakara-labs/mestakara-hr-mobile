@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/domain/result.dart';
 import '../../../../core/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/notifications_entities.dart';
@@ -17,8 +18,19 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  /// true setelah "Tandai semua dibaca" ditekan (sementara, hanya di layar).
+  /// true setelah "Tandai semua dibaca" ditekan: tampil dibaca seketika
+  /// sambil menunggu server (dikembalikan bila server menolak).
   bool _allRead = false;
+
+  Future<void> _markAllRead() async {
+    setState(() => _allRead = true);
+    final result = await ref.read(notificationActionsProvider).markAllRead();
+    if (!mounted) return;
+    if (result case Err(:final failure)) {
+      setState(() => _allRead = false);
+      showMessage(context, failure.message, error: true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +70,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               Expanded(child: Text('$unread belum dibaca', style: AppText.small)),
               if (unread > 0)
                 GestureDetector(
-                  onTap: () => setState(() => _allRead = true),
+                  onTap: _markAllRead,
                   child: Text('Tandai semua dibaca', style: AppText.custom(13, FontWeight.w600, AppColors.indigo)),
                 ),
             ],

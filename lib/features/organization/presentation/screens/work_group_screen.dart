@@ -21,29 +21,31 @@ class WorkGroupScreen extends ConsumerWidget {
       body: AsyncView(
         value: ref.watch(workGroupProvider),
         onRetry: () => ref.invalidate(workGroupProvider),
-        builder: (g) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _GroupCard(group: g),
-            const SizedBox(height: 16),
-            _SupervisorCard(group: g),
-            const SectionHeader('Anggota Kelompok'),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
+        builder: (g) => g == null
+            ? const EmptyView('Anda belum terdaftar di kelompok kerja (regu).')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < g.members.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
-                    _MemberRow(
-                      member: g.members[i],
-                      tone: _avatarTones[i % _avatarTones.length],
+                  _GroupCard(group: g),
+                  const SizedBox(height: 16),
+                  _SupervisorCard(group: g),
+                  const SectionHeader('Anggota Kelompok'),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < g.members.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          _MemberRow(
+                            member: g.members[i],
+                            tone: _avatarTones[i % _avatarTones.length],
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -28,4 +28,5 @@ LeaveRequest leaveRequestFromJson(Map<String, dynamic> j) => LeaveRequest(
   substituteName: j['substitute_name'],
   phone: j['phone'],
   attachmentName: j['attachment_name'],
+  stage: j['stage'],
 );

@@ -10,6 +10,7 @@ final authRoutes = [
   MockRoute('GET', '/mobile/me', (r) => MockResponse.ok(r.user.toJson())),
   MockRoute('POST', '/mobile/change-password', _changePassword),
   MockRoute('GET', '/mobile/notifications', _notifications),
+  MockRoute('POST', '/mobile/notifications/read', _readNotifications),
 ];
 
 /// POST /mobile/login
@@ -86,12 +87,24 @@ MockResponse _changePassword(MockRequest r) {
   return MockResponse.ok({'message': 'Kata sandi berhasil diganti.'});
 }
 
+/// Id notifikasi yang sudah dibaca, per akun (meniru kolom read_at).
+final _readIds = <String, Set<String>>{};
+
+/// POST /mobile/notifications/read — body {ids?}; tanpa ids = semua.
+MockResponse _readNotifications(MockRequest r) {
+  // '*' = semua notifikasi akun ini dibaca.
+  final ids = (r.body['ids'] as List?)?.map((e) => e.toString()).toSet() ??
+      {'*'};
+  _readIds.putIfAbsent(r.user.id, () => {}).addAll(ids);
+  return MockResponse.ok({'updated': ids.length});
+}
+
 /// GET /mobile/notifications
 MockResponse _notifications(MockRequest r) {
-  r.user;
+  final read = _readIds[r.user.id] ?? const <String>{};
   final now = DateTime.now();
   String ago(Duration d) => now.subtract(d).toIso8601String();
-  return MockResponse.ok([
+  final items = [
     {
       'id': 'n1',
       'type': 'reminder_clock_in',
@@ -116,5 +129,14 @@ MockResponse _notifications(MockRequest r) {
       'created_at': ago(const Duration(days: 1, hours: 2)),
       'is_read': true,
     },
+  ];
+  return MockResponse.ok([
+    for (final n in items)
+      {
+        ...n,
+        'is_read': n['is_read'] == true ||
+            read.contains('*') ||
+            read.contains(n['id']),
+      },
   ]);
 }

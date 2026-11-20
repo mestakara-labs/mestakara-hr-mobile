@@ -98,6 +98,19 @@ void main() {
     expect(find.text('Asep Hidayat'), findsOneWidget);
   });
 
+  testWidgets('bukan anggota regu (server kirim null) -> pesan kosong', (
+    tester,
+  ) async {
+    when(() => repo.workGroup()).thenAnswer((_) async => const Ok(null));
+
+    await pump(tester, const WorkGroupScreen());
+
+    expect(
+      find.text('Anda belum terdaftar di kelompok kerja (regu).'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('kelompok kerja gagal dimuat -> pesan Failure tampil', (
     tester,
   ) async {

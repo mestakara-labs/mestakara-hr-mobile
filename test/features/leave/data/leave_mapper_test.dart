@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mestakara_hr_mobile/features/leave/data/leave_mapper.dart';
 import 'package:mestakara_hr_mobile/features/leave/domain/leave_entities.dart';
+import 'package:mestakara_hr_mobile/shared/data/leave_request_mapper.dart';
 
 void main() {
   test('leaveSummaryFromJson membaca kontrak baru (tanpa saldo)', () {
@@ -31,6 +32,20 @@ void main() {
     final s = leaveSummaryFromJson({'year': 2026});
     expect(s.byType, isEmpty);
     expect(s.leaveDaysUsed, 0);
+  });
+
+  test('leaveRequestFromJson membaca stage (pending_hr)', () {
+    final r = leaveRequestFromJson({
+      'id': 'uuid-1',
+      'kind': 'leave',
+      'type': 'Cuti Tahunan',
+      'start_date': '2026-11-23',
+      'end_date': '2026-11-24',
+      'status': 'pending',
+      'stage': 'pending_hr',
+    });
+    expect(r.isPending, isTrue);
+    expect(r.isWaitingHr, isTrue);
   });
 
   test('leaveTypeFromJson', () {

@@ -21,15 +21,15 @@ Setelah endpoint siap, cukup set `USE_MOCK=false` di file env.
 
 | Endpoint | File mockup | Catatan |
 |---|---|---|
-| `POST /mobile/login` | `mock_auth.dart` | body `{login, password, device_id, device_name}`. Akun terikat HP lain → **403** `code: device_bound` |
+| `POST /mobile/login` | `mock_auth.dart` | body `{login, password, device_id, device_name, platform?, os_version?}`. Akun terikat HP lain → **403** `code: device_bound` |
 | `POST /mobile/refresh` | `mock_auth.dart` | body `{refresh_token, device_id}` → token baru (sliding 30 hari) |
 | `POST /mobile/logout` | `mock_auth.dart` | |
 | `GET /mobile/me` | `mock_auth.dart` | termasuk `capabilities: {can_clock_self, can_clock_for_subordinates, can_approve, can_self_service}` dan `device: {name, bound_at}` |
 | `POST /mobile/change-password` | `mock_auth.dart` | **tambahan** (tidak ada di PRD 8.1) — AUTH-12 |
-| `GET /mobile/notifications` | `mock_auth.dart` | **tambahan** — daftar notifikasi |
+| `GET /mobile/notifications`, `POST /mobile/notifications/read` | `mock_auth.dart` | **tambahan** — daftar notifikasi; `read` body `{ids?}`, tanpa `ids` = semua |
 | `GET /mobile/today` | `mock_attendance.dart` | shift hari ini, `clock_in`/`clock_out`, `month_summary`, `recent_events` |
 | `GET /mobile/server-time` | `mock_attendance.dart` | waktu server juga dikirim di header `x-server-time` |
-| `GET /mobile/work-locations` | `mock_attendance.dart` | `[{id, name, latitude, longitude, radius_m}]` |
+| `GET /mobile/work-locations` | `mock_attendance.dart` | `[{id, name, latitude, longitude, radius_m}]`; `id` UUID (string) |
 | `POST /mobile/attendance-events` | `mock_attendance.dart` | batch `{events:[...]}`, idempoten per `id`. Jawaban per absen: `{id, status: accepted\|rejected, code, message, ...}`. Kode tolak: `already_recorded`, `period_locked` |
 | `GET /mobile/attendance-history?month=` | `mock_attendance.dart` | rekap + daftar harian |
 | `GET /mobile/attendance-history/{date}` | `mock_attendance.dart` | **tambahan** — detail satu hari |
@@ -46,7 +46,7 @@ Setelah endpoint siap, cukup set `USE_MOCK=false` di file env.
 | `GET /mobile/leave-substitutes` | `mock_leave.dart` | **tambahan** — pilihan pengganti cuti |
 | `GET /mobile/approvals?status=`, `GET /mobile/approvals/{id}` | `mock_approval.dart` | tahap 2 |
 | `POST /mobile/approvals/{id}/decision` | `mock_approval.dart` | body `{decision: approve\|reject, reason, note}` |
-| `GET /mobile/work-group`, `GET /mobile/assignment-history` | `mock_organization.dart` | tahap 2 |
+| `GET /mobile/work-group`, `GET /mobile/assignment-history` | `mock_organization.dart` | tahap 2; `work-group` = `null` bila bukan anggota regu |
 
 ## Isi satu absen (`events[]` pada `POST /mobile/attendance-events`)
 
@@ -65,6 +65,9 @@ Setelah endpoint siap, cukup set `USE_MOCK=false` di file env.
   "field_duty": null
 }
 ```
+
+Kontrak final backend: `api/docs/laporan-mobile-support.md` bagian 5. Pengajuan izin/cuti membawa `stage`
+(`pending_supervisor` | `pending_hr` | ...) di samping `status`.
 
 ## Izin & cuti (keputusan pemilik 18 Nov 2026)
 

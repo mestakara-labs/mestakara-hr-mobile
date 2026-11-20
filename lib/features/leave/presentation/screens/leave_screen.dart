@@ -246,7 +246,8 @@ class _RequestCard extends StatelessWidget {
     return switch (r.status) {
       'pending' =>
         'Diajukan ${Fmt.date(r.submittedAt).replaceAll(' ${r.submittedAt.year}', '')} · '
-            'Menunggu atasan · ketuk untuk batalkan',
+            '${r.isWaitingHr ? 'Menunggu Admin SDM' : 'Menunggu atasan'} · '
+            'ketuk untuk batalkan',
       'approved' =>
         'Disetujui ${r.decidedBy ?? ''}'
             '${r.decidedAt == null ? '' : ' · ${Fmt.date(r.decidedAt!).replaceAll(' ${r.decidedAt!.year}', '')}'}',

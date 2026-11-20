@@ -25,7 +25,7 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   final OrganizationRemoteDataSource _remote;
 
   @override
-  Future<Result<WorkGroup>> workGroup() => guard(_remote.workGroup);
+  Future<Result<WorkGroup?>> workGroup() => guard(_remote.workGroup);
 
   @override
   Future<Result<AssignmentHistory>> assignmentHistory() =>

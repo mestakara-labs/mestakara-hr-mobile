@@ -17,4 +17,9 @@ class NotificationsRemoteDataSource {
     final res = await _dio.get('/mobile/notifications');
     return (res.data['data'] as List).map((e) => appNotificationFromJson(e)).toList();
   }
+
+  /// POST /mobile/notifications/read — body `{ids?}`; tanpa ids = semua.
+  Future<void> markAllRead() async {
+    await _dio.post('/mobile/notifications/read', data: <String, dynamic>{});
+  }
 }

@@ -4,14 +4,14 @@ import 'package:mestakara_hr_mobile/features/locations/domain/usecases/check_are
 
 // Kebun Blok A (radius 100 m). 0.001° lintang ≈ 111 m.
 const _blokA = WorkLocation(
-  id: 1,
+  id: '1',
   name: 'Kebun Blok A',
   latitude: -6.77100,
   longitude: 107.61072,
   radiusM: 100,
 );
 const _jauh = WorkLocation(
-  id: 2,
+  id: '2',
   name: 'Kantor Pusat',
   latitude: -6.90000,
   longitude: 107.60000,

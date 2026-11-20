@@ -7,7 +7,8 @@ import 'organization_entities.dart';
 /// Semua method mengembalikan [Result]; tidak ada exception yang keluar.
 abstract interface class OrganizationRepository {
   /// GET /mobile/work-group
-  Future<Result<WorkGroup>> workGroup();
+  /// null = karyawan bukan anggota regu mana pun.
+  Future<Result<WorkGroup?>> workGroup();
 
   /// GET /mobile/assignment-history
   Future<Result<AssignmentHistory>> assignmentHistory();

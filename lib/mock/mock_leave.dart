@@ -114,6 +114,9 @@ Map<String, dynamic> leaveRequest(
   'duration_hours': hours,
   'reason': reason,
   'status': status,
+  // Status rinci (server asli: pending_supervisor | pending_hr | ...).
+  // Mockup tidak meniru tahap Admin SDM: keputusan atasan langsung final.
+  'stage': status == 'pending' ? 'pending_supervisor' : status,
   'submitted_at': submittedAt,
   'substitute_name': substitute,
   'phone': phone,
@@ -308,6 +311,7 @@ MockResponse _cancel(MockRequest r) {
     );
   }
   request['status'] = 'cancelled';
+  request['stage'] = 'cancelled';
   return MockResponse.ok(request);
 }
 

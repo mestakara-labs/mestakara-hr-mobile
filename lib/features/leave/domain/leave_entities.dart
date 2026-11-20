@@ -109,6 +109,7 @@ class LeaveRequest {
     this.substituteName,
     this.phone,
     this.attachmentName,
+    this.stage,
   });
 
   final String id;
@@ -130,6 +131,13 @@ class LeaveRequest {
   final String? substituteName;
   final String? phone;
   final String? attachmentName;
+
+  /// Status rinci dari server: pending_supervisor | pending_hr | approved |
+  /// rejected | cancelled. null bila server tidak mengirim.
+  final String? stage;
+
+  /// Sudah disetujui atasan, menunggu verifikasi Admin SDM.
+  bool get isWaitingHr => stage == 'pending_hr';
 
   bool get isLeave => kind == 'leave';
   bool get isPending => status == 'pending';

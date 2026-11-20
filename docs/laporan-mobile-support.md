@@ -83,6 +83,46 @@ Kontrak final dari api-68 belum diterima. Bila nanti berbeda, kontrak api-68 yan
    akumulasi karyawan (seperti `leave_accumulation` di web F4), perlu field baru. Belum dibuat.
 4. Durasi `workday` di HP masih Senin–Jumat (perkiraan). Server tetap menghitung dari jadwal.
 
+## Penyesuaian ke kontrak final backend (20 Nov 2026)
+
+Acuan: `api/docs/laporan-mobile-support.md` bagian 5. Hasil pengecekan terhadap kode backend:
+
+1. **`GET /mobile/work-locations`: `id` berupa UUID (string).** Aplikasi sebelumnya membaca `id as int`, sehingga
+   layar absen akan gagal memuat lokasi. `WorkLocation.id` sekarang `String`, dan koordinat boleh angka atau string.
+2. **`GET /mobile/work-group` bisa `null`** (karyawan bukan anggota regu). Sebelumnya aplikasi akan error, sekarang
+   menampilkan "Anda belum terdaftar di kelompok kerja (regu)."
+3. **`stage` pada pengajuan**: kartu riwayat menampilkan "Menunggu Admin SDM" bila `stage = pending_hr`, dan
+   "Menunggu atasan" untuk yang lain. Mock mengirim `stage` juga.
+4. **`POST /mobile/notifications/read`**: "Tandai semua dibaca" sekarang tersimpan di server. Tampilan langsung
+   berubah, lalu dikembalikan bila server menolak. Mock meniru endpoint ini.
+5. **Login** mengirim `platform` dan `os_version`. `app_version` belum dikirim karena butuh dependency baru
+   (`package_info_plus`).
+6. `env/local.json` baru: `USE_MOCK=false`, API `http://10.0.2.2:8000/api/v1`, fake GPS di lokasi demo.
+   Jalankan dengan `flutter run --dart-define-from-file=env/local.json`.
+
+Sudah sesuai tanpa perubahan:
+
+- `leave-summary`: field tambahan `permit_hours_used` dan `attachment_max_mb` diabaikan dengan aman.
+- `leave-types` dan `leave_type_id`.
+- Header `X-Pending-Events`.
+- Approvals tanpa `leave_balance_*`.
+- Jadwal dengan `shift_code: null`.
+- `today.shift = null`.
+- Kode error baru tampil lewat `message` dari server (pesan sudah berbahasa Indonesia).
+- `device_unbound` / `token_invalid` menghasilkan 401. Aplikasi mencoba refresh; bila refresh gagal, sesi berakhir
+  dan pengguna kembali ke layar login.
+
+Belum dipakai (fitur tambahan, tidak membuat aplikasi rusak):
+
+- `leave_accumulation` di detail persetujuan;
+- `attachment_url` dan unduh lampiran persetujuan;
+- PDF slip (`pdf_url`, `/payslips/{period}/pdf`);
+- pemeriksaan ukuran lampiran sebelum unggah (`attachment_max_mb`);
+- `note_for_employee`.
+
+Tes: `flutter analyze` bersih, `check_imports` lulus. Tes folder locations, organization, leave, approval,
+attendance, notifications, home, dan auth lulus (total 223 tes).
+
 ## Koordinasi
 
 - design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).

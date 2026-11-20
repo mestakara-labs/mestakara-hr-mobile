@@ -203,6 +203,7 @@ MockResponse _decide(MockRequest r) {
 
   // Catat siapa, kapan, dan alasannya (APPR-06).
   request['status'] = decision == 'approve' ? 'approved' : 'rejected';
+  request['stage'] = request['status'];
   request['decided_by'] = user.name;
   request['decided_at'] = DateTime.now().toIso8601String();
   request['reject_reason'] = decision == 'reject' ? reason : null;

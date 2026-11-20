@@ -54,6 +54,8 @@ void main() {
       ]),
     );
 
+    when(() => repo.markAllRead()).thenAnswer((_) async => const Ok(null));
+
     await pump(tester);
 
     expect(find.text('HARI INI'), findsOneWidget);
@@ -66,6 +68,25 @@ void main() {
 
     expect(find.text('0 belum dibaca'), findsOneWidget);
     expect(find.text('Tandai semua dibaca'), findsNothing);
+    verify(() => repo.markAllRead()).called(1);
+  });
+
+  testWidgets('tandai dibaca ditolak server -> kembali belum dibaca', (
+    tester,
+  ) async {
+    when(() => repo.list()).thenAnswer(
+      (_) async => Ok([_n('1', 'Pengingat masuk', DateTime.now())]),
+    );
+    when(() => repo.markAllRead())
+        .thenAnswer((_) async => const Err(NetworkFailure()));
+
+    await pump(tester);
+    await tester.tap(find.text('Tandai semua dibaca'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 belum dibaca'), findsOneWidget);
+    expect(find.text('Tidak ada koneksi internet.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6)); // tutup toast
   });
 
   testWidgets('kosong -> pesan belum ada notifikasi', (tester) async {

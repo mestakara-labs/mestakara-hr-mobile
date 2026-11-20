@@ -36,11 +36,16 @@ Map<String, dynamic> loginToFields({
   required String password,
   required String deviceId,
   required String deviceName,
+  String? platform,
+  String? osVersion,
 }) => {
   'login': login,
   'password': password,
   'device_id': deviceId,
   'device_name': deviceName,
+  // Opsional di kontrak; ditampilkan web di detail Akun & Perangkat.
+  if (platform != null) 'platform': platform,
+  if (osVersion != null) 'os_version': osVersion,
 };
 
 /// Jawaban POST /mobile/login. Hanya hidup di lapisan data: token tidak

@@ -12,7 +12,7 @@ class WorkLocation {
     required this.radiusM,
   });
 
-  final int id;
+  final String id; // UUID dari server
   final String name;
   final double latitude;
   final double longitude;

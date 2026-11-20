@@ -37,6 +37,28 @@ class DeviceIdentity {
     return 'Perangkat tidak dikenal';
   }
 
+  /// 'android' | 'ios', atau null untuk platform lain.
+  static String? platform() => switch (defaultTargetPlatform) {
+    TargetPlatform.android => 'android',
+    TargetPlatform.iOS => 'ios',
+    _ => null,
+  };
+
+  /// Versi OS, contoh "14" (Android) atau "17.4" (iOS). null bila gagal
+  /// dibaca: field ini opsional, login tidak boleh gagal karenanya.
+  static Future<String?> osVersion() async {
+    try {
+      final info = DeviceInfoPlugin();
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        return (await info.androidInfo).version.release;
+      }
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return (await info.iosInfo).systemVersion;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static String _capitalize(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }

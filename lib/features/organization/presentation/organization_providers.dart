@@ -7,7 +7,7 @@ import '../domain/organization_entities.dart';
 /// Kegagalan muncul sebagai AsyncValue.error berisi Failure (ditampilkan
 /// oleh AsyncView).
 
-final workGroupProvider = FutureProvider.autoDispose<WorkGroup>(
+final workGroupProvider = FutureProvider.autoDispose<WorkGroup?>(
   (ref) async => (await ref.watch(organizationRepositoryProvider).workGroup())
       .valueOrThrow,
 );
