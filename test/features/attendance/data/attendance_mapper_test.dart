@@ -201,6 +201,22 @@ void main() {
     expect(s.label, 'Pagi · 08.00–16.00');
     expect(s.window(true), '07.30 – 08.10');
     expect(s.window(false), '16.00 – 20.00');
+    expect(s.onTimeLabel, isNull); // server lama: tanpa on_time_until
+  });
+
+  test('shiftInfoFromJson: jendela masuk sampai selesai shift + on_time_until', () {
+    final s = shiftInfoFromJson({
+      'shift_name': 'Demo Mobile Pagi',
+      'start_time': '07:00',
+      'end_time': '17:00',
+      'checkin_open': '04:00',
+      'checkin_close': '17:00',
+      'on_time_until': '07:10',
+      'checkout_open': '07:00',
+      'checkout_close': '23:00',
+    });
+    expect(s.window(true), '04.00 – 17.00');
+    expect(s.onTimeLabel, '07.10');
   });
 
   test('historyDayFromJson: status kirim mengikuti ada/tidaknya jam absen', () {

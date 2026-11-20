@@ -278,7 +278,10 @@ class _DayDetail extends StatelessWidget {
             _shiftBox(
               code: d.shiftCode,
               title: 'Shift ${d.shiftName} · ${d.hours}',
-              subtitle: 'Toleransi terlambat ${d.lateToleranceMinutes ?? 0} mnt',
+              subtitle: d.onTimeUntil == null
+                  ? 'Toleransi terlambat ${d.lateToleranceMinutes ?? 0} mnt'
+                  : 'Tepat waktu sampai ${d.onTimeUntil!.replaceAll(':', '.')} · '
+                        'toleransi ${d.lateToleranceMinutes ?? 0} mnt',
               color: AppColors.primary,
               background: AppColors.primarySoft,
             ),

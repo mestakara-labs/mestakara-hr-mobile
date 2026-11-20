@@ -27,19 +27,19 @@ Setelah endpoint siap, cukup set `USE_MOCK=false` di file env.
 | `GET /mobile/me` | `mock_auth.dart` | termasuk `capabilities: {can_clock_self, can_clock_for_subordinates, can_approve, can_self_service}` dan `device: {name, bound_at}` |
 | `POST /mobile/change-password` | `mock_auth.dart` | **tambahan** (tidak ada di PRD 8.1) — AUTH-12 |
 | `GET /mobile/notifications`, `POST /mobile/notifications/read` | `mock_auth.dart` | **tambahan** — daftar notifikasi; `read` body `{ids?}`, tanpa `ids` = semua |
-| `GET /mobile/today` | `mock_attendance.dart` | shift hari ini, `clock_in`/`clock_out`, `month_summary`, `recent_events` |
+| `GET /mobile/today` | `mock_attendance.dart` | shift hari ini, `clock_in`/`clock_out`, `month_summary`, `recent_events`. Shift: `checkin_close` = akhir jendela masuk (selesai shift), `on_time_until` = batas tepat waktu (mulai + toleransi) |
 | `GET /mobile/server-time` | `mock_attendance.dart` | waktu server juga dikirim di header `x-server-time` |
 | `GET /mobile/work-locations` | `mock_attendance.dart` | `[{id, name, latitude, longitude, radius_m}]`; `id` UUID (string) |
 | `POST /mobile/attendance-events` | `mock_attendance.dart` | batch `{events:[...]}`, idempoten per `id`. Jawaban per absen: `{id, status: accepted\|rejected, code, message, ...}`. Kode tolak: `already_recorded`, `period_locked` |
 | `GET /mobile/attendance-history?month=` | `mock_attendance.dart` | rekap + daftar harian |
 | `GET /mobile/attendance-history/{date}` | `mock_attendance.dart` | **tambahan** — detail satu hari |
-| `GET /mobile/schedules?from=&to=` | `mock_schedule.dart` | `{work_group, items:[...], holidays:[...]}` |
+| `GET /mobile/schedules?from=&to=` | `mock_schedule.dart` | `{work_group, items:[...], holidays:[...]}`; item membawa `checkin_close` dan `on_time_until` seperti `today` |
 | `GET /mobile/subordinates?search=&filter=&page=` | `mock_proxy.dart` | `filter`: `not_clocked_in` \| `not_clocked_out` \| `all`; `meta.counts` untuk jumlah per filter |
 | `POST /mobile/subordinate-attendance-events` | `mock_proxy.dart` | batch, jawaban per bawahan `{id, employee_id, status, code, message}` |
 | `GET /mobile/subordinate-attendance-events?date=` | `mock_proxy.dart` | **tambahan** — absen yang dicatat atasan (HIST-03) |
 | `GET /mobile/profile` | `mock_profile.dart` | **tambahan** — data diri lengkap |
 | `GET /mobile/payslips`, `GET /mobile/payslips/{period}` | `mock_payroll.dart` | tahap 2. Unduh PDF belum (PAY-04) |
-| `GET /mobile/overtimes?month=`, `POST /mobile/overtimes` | `mock_overtime.dart` | tahap 2 |
+| `GET /mobile/overtimes?month=`, `POST /mobile/overtimes` | `mock_overtime.dart` | tahap 2. Server menolak lembur yang tumpang tindih dengan shift hari itu: 422 `overlap_shift` |
 | `GET /mobile/leave-summary` | `mock_leave.dart` | tahap 2. **Akumulasi, bukan saldo** — lihat "Izin & cuti" di bawah |
 | `GET /mobile/leave-types` | `mock_leave.dart` | tahap 2, jenis izin & cuti **aktif** untuk form pengajuan |
 | `GET/POST /mobile/leave-requests`, `POST .../{id}/cancel` | `mock_leave.dart` | tahap 2, POST multipart (lampiran di field `attachment`) |

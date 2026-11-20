@@ -18,6 +18,7 @@ ShiftInfo shiftInfoFromJson(Map<String, dynamic> j) => ShiftInfo(
   checkinClose: j['checkin_close'] ?? '',
   checkoutOpen: j['checkout_open'] ?? '',
   checkoutClose: j['checkout_close'] ?? '',
+  onTimeUntil: j['on_time_until'] ?? '',
 );
 
 HistorySummary historySummaryFromJson(Map<String, dynamic> j) => HistorySummary(

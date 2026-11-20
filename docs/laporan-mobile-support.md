@@ -164,6 +164,18 @@ Temuan untuk backend (dikirim ke api-78):
   itu batas tepat waktu atau batas jendela.
 - Lembur yang tumpang tindih dengan jam shift diterima.
 
+Keduanya sudah diperbaiki api-78 (commit 5cc1c95):
+
+- `checkin_close` kini berarti selesai shift, dan ada field baru `on_time_until`.
+- Lembur yang tumpang tindih dengan shift ditolak 422 `overlap_shift`.
+
+Aplikasi sudah disesuaikan:
+
+- Layar absen menampilkan "Jendela absen masuk 04.00 – 17.00" dan baris baru "Tepat waktu sampai 07.10".
+- Jadwal menampilkan "Tepat waktu sampai … · toleransi … mnt".
+- Mock ikut diubah.
+- Pesan `overlap_shift` tampil apa adanya dari server.
+
 ## Koordinasi
 
 - design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).

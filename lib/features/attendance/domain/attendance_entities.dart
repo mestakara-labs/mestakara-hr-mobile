@@ -19,15 +19,25 @@ class ShiftInfo {
     required this.checkinClose,
     required this.checkoutOpen,
     required this.checkoutClose,
+    this.onTimeUntil = '',
   });
 
   final String name; // "Pagi"
   final String start; // "08:00"
   final String end;
   final String checkinOpen;
+  /// Akhir jendela absen masuk = selesai shift. Lewat [onTimeUntil] tetap
+  /// diterima tetapi dihitung terlambat.
   final String checkinClose;
   final String checkoutOpen;
   final String checkoutClose;
+
+  /// Batas tepat waktu (mulai + toleransi), mis. "08:10". Kosong bila
+  /// server tidak mengirim.
+  final String onTimeUntil;
+
+  /// "08.10", atau null bila tidak diketahui.
+  String? get onTimeLabel => onTimeUntil.isEmpty ? null : _dot(onTimeUntil);
 
   /// "Pagi · 08.00–16.00"
   String get label => '$name · ${_dot(start)}–${_dot(end)}';

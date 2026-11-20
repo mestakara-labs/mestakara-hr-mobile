@@ -12,6 +12,7 @@ class ScheduleDay {
     this.checkoutOpen,
     this.checkoutClose,
     this.lateToleranceMinutes,
+    this.onTimeUntil,
     this.holidayName,
   });
 
@@ -28,6 +29,10 @@ class ScheduleDay {
   final String? checkoutOpen;
   final String? checkoutClose;
   final int? lateToleranceMinutes;
+
+  /// Batas tepat waktu (mulai + toleransi), mis. "08:10". Jendela masuk
+  /// sendiri berakhir di [checkinClose] (selesai shift).
+  final String? onTimeUntil;
   final String? holidayName;
 
   /// Gabungkan tanggal jadwal dengan jam "HH:mm".

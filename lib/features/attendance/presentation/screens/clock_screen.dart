@@ -415,6 +415,8 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
             _isClockIn ? 'Jendela absen masuk' : 'Jendela absen pulang',
             shift?.window(_isClockIn) ?? '-',
           ),
+          if (_isClockIn && shift?.onTimeLabel != null)
+            InfoRow('Tepat waktu sampai', '${shift!.onTimeLabel}'),
           InfoRow(
             'Koneksi',
             online ? 'Online · pakai waktu server' : 'Offline · pakai jam HP',

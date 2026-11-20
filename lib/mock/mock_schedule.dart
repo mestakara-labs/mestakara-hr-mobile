@@ -35,7 +35,8 @@ Map<String, dynamic> mockScheduleFor(DateTime day) {
     'start_time': '08:00',
     'end_time': '16:00',
     'checkin_open': '07:30',
-    'checkin_close': '08:10',
+    'checkin_close': '16:00', // jendela masuk = sampai selesai shift
+    'on_time_until': '08:10', // lewat ini dihitung terlambat
     'checkout_open': '16:00',
     'checkout_close': '20:00',
     'late_tolerance_minutes': 10,

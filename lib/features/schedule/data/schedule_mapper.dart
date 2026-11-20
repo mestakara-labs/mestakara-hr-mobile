@@ -14,6 +14,7 @@ ScheduleDay scheduleDayFromJson(Map<String, dynamic> j) => ScheduleDay(
   checkoutOpen: j['checkout_open'],
   checkoutClose: j['checkout_close'],
   lateToleranceMinutes: j['late_tolerance_minutes'],
+  onTimeUntil: j['on_time_until'],
   holidayName: j['holiday_name'],
 );
 
