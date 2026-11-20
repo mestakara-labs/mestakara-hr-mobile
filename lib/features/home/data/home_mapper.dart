@@ -47,6 +47,10 @@ List<WeekDay> weekDaysFromJson(Map<String, dynamic> j) => (j['items'] as List)
           date: DateTime.parse(e['date']),
           shiftName: e['shift_name'] ?? '',
           isOff: e['is_off'] == true,
+          shiftCode: e['shift_code'],
+          startTime: e['start_time'],
+          endTime: e['end_time'],
+          holidayName: e['holiday_name'],
         ))
     .toList();
 

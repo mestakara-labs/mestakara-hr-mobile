@@ -89,7 +89,17 @@ void main() {
     when(() => repo.today()).thenAnswer((_) async => Ok(_today));
     when(() => repo.week(any(), any())).thenAnswer(
       (_) async => Ok([
-        WeekDay(date: DateTime(2026, 11, 16), shiftName: 'Pagi', isOff: false),
+        // Nama shift panjang dari server tidak lagi berdesakan: chip memakai
+        // kode singkat, jam ditulis di bawahnya.
+        WeekDay(
+          date: DateTime(2026, 11, 16),
+          shiftName: 'Demo Mobile Pagi Panjang Sekali',
+          shiftCode: 'DM',
+          startTime: '07:00',
+          endTime: '17:00',
+          isOff: false,
+        ),
+        WeekDay(date: DateTime(2026, 11, 21), shiftName: 'Tanpa jadwal', isOff: true),
         WeekDay(date: DateTime(2026, 11, 22), shiftName: 'Libur', isOff: true),
       ]),
     );
@@ -142,7 +152,11 @@ void main() {
     }
 
     expect(find.text('Jadwal Minggu Ini'), findsOneWidget);
-    expect(find.text('Libur'), findsOneWidget);
+    expect(find.text('DM'), findsOneWidget);
+    expect(find.text('07.00–17.00'), findsOneWidget);
+    expect(find.text('Libur'), findsNWidgets(2)); // chip 21 & 22 Nov
+    expect(find.text('Tanpa jadwal'), findsOneWidget);
+    expect(find.text('Tidak ada shift'), findsOneWidget);
     expect(find.text('Aktivitas Terakhir'), findsOneWidget);
     expect(find.text('Absen Masuk'), findsOneWidget); // aktivitas terakhir
     expect(find.textContaining('belum terkirim'), findsNothing);

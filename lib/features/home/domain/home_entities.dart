@@ -71,10 +71,22 @@ class TodayInfo {
 
 /// Satu hari di "Jadwal Minggu Ini".
 class WeekDay {
-  const WeekDay({required this.date, required this.shiftName, required this.isOff});
+  const WeekDay({
+    required this.date,
+    required this.shiftName,
+    required this.isOff,
+    this.shiftCode,
+    this.startTime,
+    this.endTime,
+    this.holidayName,
+  });
   final DateTime date;
-  final String shiftName;
+  final String shiftName; // "Demo Mobile Pagi", "Tanpa jadwal"
   final bool isOff;
+  final String? shiftCode; // "DM" (singkat, untuk chip)
+  final String? startTime; // "07:00"
+  final String? endTime;
+  final String? holidayName;
 }
 
 /// Ringkasan bawahan untuk beranda atasan (sudah/belum diabsen hari ini).

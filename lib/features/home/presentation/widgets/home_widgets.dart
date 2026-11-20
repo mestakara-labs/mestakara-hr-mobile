@@ -357,28 +357,75 @@ class ServiceGrid extends StatelessWidget {
 }
 
 /// Jadwal Senin–Minggu pekan ini.
-class WeekScheduleRow extends ConsumerWidget {
+///
+/// Kartu hari berlebar tetap dan bisa digeser ke samping, supaya nama shift
+/// yang panjang (mis. "Demo Mobile Pagi", "Tanpa jadwal") tidak berdesakan.
+/// Saat dibuka, hari ini langsung terlihat.
+class WeekScheduleRow extends ConsumerStatefulWidget {
   const WeekScheduleRow({super.key});
 
+  /// Lebar satu kartu hari dan jarak antar kartu.
+  static const tileWidth = 88.0;
+  static const gap = 8.0;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WeekScheduleRow> createState() => _WeekScheduleRowState();
+}
+
+class _WeekScheduleRowState extends ConsumerState<WeekScheduleRow> {
+  final _scroll = ScrollController();
+  bool _scrolledToToday = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Geser sekali agar kartu hari ini terlihat (sedikit kartu kemarin di kiri).
+  void _scrollToToday(int index) {
+    if (_scrolledToToday || index < 0) return;
+    _scrolledToToday = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      const step = WeekScheduleRow.tileWidth + WeekScheduleRow.gap;
+      final target = (index * step - step / 2).clamp(
+        0.0,
+        _scroll.position.maxScrollExtent,
+      );
+      _scroll.jumpTo(target);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final week = ref.watch(weekScheduleProvider);
     final today = DateUtils.dateOnly(DateTime.now());
 
     return AsyncView(
       value: week,
       onRetry: () => ref.invalidate(weekScheduleProvider),
-      builder: (days) => Row(
-        children: [
-          for (final d in days)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                child: _DayTile(day: d, isToday: d.date == today),
-              ),
+      builder: (days) {
+        _scrollToToday(days.indexWhere((d) => d.date == today));
+        return SingleChildScrollView(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, d) in days.indexed) ...[
+                  if (i > 0) const SizedBox(width: WeekScheduleRow.gap),
+                  SizedBox(
+                    width: WeekScheduleRow.tileWidth,
+                    child: _DayTile(day: d, isToday: d.date == today),
+                  ),
+                ],
+              ],
             ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -389,24 +436,59 @@ class _DayTile extends StatelessWidget {
   final WeekDay day;
   final bool isToday;
 
+  /// Isi chip: kode shift singkat (mis. "DM"), atau "Libur".
+  String get _chip {
+    if (day.isOff) return 'Libur';
+    final code = day.shiftCode?.trim() ?? '';
+    return code.isNotEmpty ? code : day.shiftName;
+  }
+
+  /// Baris keterangan: jam shift, nama hari libur, atau "Tanpa jadwal".
+  String get _note {
+    if (day.isOff) {
+      // Chip sudah bertuliskan "Libur"; jangan diulang di sini.
+      final name = day.shiftName.trim();
+      return day.holidayName ??
+          (name.isEmpty || name.toLowerCase() == 'libur'
+              ? 'Tidak ada shift'
+              : name);
+    }
+    if (day.startTime != null && day.endTime != null) {
+      return '${day.startTime!.replaceAll(':', '.')}–${day.endTime!.replaceAll(':', '.')}';
+    }
+    return day.shiftName;
+  }
+
   @override
   Widget build(BuildContext context) {
     final fg = isToday ? Colors.white : AppColors.text;
+    final muted = isToday ? Colors.white70 : AppColors.textSubtle;
+    final accent = isToday
+        ? Colors.white
+        : (day.isOff ? AppColors.red : AppColors.primary);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
       decoration: BoxDecoration(
         color: isToday ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isToday ? AppColors.primary : AppColors.border),
+        border: Border.all(
+          color: isToday ? AppColors.primary : AppColors.border,
+        ),
       ),
       child: Column(
         children: [
-          Text(Fmt.weekdayShort(day.date), style: AppText.custom(11, FontWeight.w500, isToday ? Colors.white70 : AppColors.textSubtle)),
+          Text(
+            isToday ? 'Hari ini' : Fmt.weekdayShort(day.date),
+            style: AppText.custom(11, FontWeight.w500, muted),
+          ),
           const SizedBox(height: 2),
-          Text('${day.date.day}', style: AppText.custom(16, FontWeight.w700, fg)),
-          const SizedBox(height: 4),
+          Text(
+            '${day.date.day}',
+            style: AppText.custom(18, FontWeight.w700, fg),
+          ),
+          const SizedBox(height: 6),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: isToday
                   ? Colors.white.withValues(alpha: 0.2)
@@ -414,10 +496,19 @@ class _DayTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
-              day.shiftName,
-              style: AppText.custom(9.5, FontWeight.w600,
-                  isToday ? Colors.white : (day.isOff ? AppColors.red : AppColors.primary)),
+              _chip,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.custom(11, FontWeight.w700, accent),
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _note,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.custom(10.5, FontWeight.w500, muted),
           ),
         ],
       ),
