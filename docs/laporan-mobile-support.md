@@ -203,6 +203,18 @@ Aplikasi sudah disesuaikan:
   Server API :8000 dihentikan Claude Code karena memori PC kritis. Lanjutkan setelah pemilik menjalankan
   `php artisan serve --port=8000` dari terminalnya sendiri.
 
+Setelah server dinyalakan lagi (22.27 WIB):
+
+- **Lembur tumpang tindih** dengan shift (20 Nov 16.00–18.00) ditolak dan pesan server tampil di form: "Lembur
+  tumpang tindih dengan shift hari itu (07:00–17:00). Lembur dimulai setelah shift selesai." Saran UX: jam bawaan
+  form (16.00–18.00) sebaiknya mulai dari jam selesai shift hari itu, supaya tidak langsung bentrok. Belum diubah.
+- **Label persetujuan** terverifikasi di emulator (login uji.atasan): "Lembur · 2 jam", "Cuti Tahunan · 1 hari",
+  dan "Izin Sakit · 1 hari".
+- Chip beranda uji.casual menampilkan "No. Reg 7530".
+- **Perbaikan Back (7f56a43) belum terpasang** di emulator. Update APK di tempat gagal lagi
+  (`INSTALL_FAILED_INSUFFICIENT_STORAGE`, sisa sekitar 700 MB, APK 212 MB). Aplikasi lama dibiarkan, tidak di-uninstall,
+  agar ikatan HP akun demo tidak hilang lagi.
+
 ## Koordinasi
 
 - design-aa sudah memperbarui `hr-mobile-login.figcraft` sesuai kode (cadangan: `design/hr-mobile-login.backup-2026-11-18b.figcraft`).
