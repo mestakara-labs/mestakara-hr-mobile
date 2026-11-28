@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../admin/presentation/admin_providers.dart';
+import '../../../admin/presentation/widgets/admin_panel_card.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/connectivity.dart';
@@ -40,6 +42,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(todayProvider);
       ref.invalidate(weekScheduleProvider);
       ref.invalidate(subordinateCountsProvider);
+      ref.invalidate(adminOverviewProvider);
       await ref.read(sessionProvider.notifier).refreshUser().catchError((_) {});
     }
 
@@ -74,6 +77,13 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
+
+          // Panel Admin Sub Unit / Superadmin (peran web yang login di HP).
+          if (user.admin case final admin?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: AdminPanelCard(admin: admin),
+            ),
 
           if (!caps.hasNoAttendance)
             Padding(

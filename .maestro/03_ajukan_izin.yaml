@@ -1,0 +1,25 @@
+# Regresi: ajukan izin (jenis pertama = Sakit, 1 hari, tanpa lampiran).
+# Pengajuan cuti sudah dihapus dari aplikasi (desain 28 Nov 2026).
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, leave]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: siti.rahma
+- tapOn: "Izin"
+- extendedWaitUntil:
+    visible: "Akumulasi Izin.*"
+    timeout: 10000
+- assertNotVisible: "Ajukan Cuti"
+- tapOn: "Ajukan Izin"
+- extendedWaitUntil:
+    visible: "Pengajuan Izin"
+    timeout: 10000
+- tapOn: "Tulis keterangan izin"
+- inputText: "Demam"
+- hideKeyboard
+- tapOn: "Kirim Pengajuan Izin"
+- extendedWaitUntil:
+    visible: "Pengajuan izin terkirim ke atasan."
+    timeout: 10000

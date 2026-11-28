@@ -20,6 +20,18 @@ AppUser appUserFromJson(Map<String, dynamic> j) {
     capabilities: capabilitiesFromJson(j['capabilities'] ?? {}),
     deviceName: device?['name'],
     deviceBoundAt: parseDate(device?['bound_at']),
+    admin: adminAccessFromJson(j['admin']),
+  );
+}
+
+AdminAccess? adminAccessFromJson(Object? j) {
+  if (j is! Map) return null;
+  final sub = j['sub_unit'];
+  return AdminAccess(
+    role: (j['role'] ?? '').toString(),
+    subUnitId: sub is Map ? sub['id']?.toString() : null,
+    subUnitName: sub is Map ? sub['name']?.toString() : null,
+    abilities: {for (final a in (j['abilities'] as List? ?? const [])) '$a'},
   );
 }
 
@@ -29,6 +41,8 @@ Capabilities capabilitiesFromJson(Map<String, dynamic> j) => Capabilities(
   canApprove: j['can_approve'] == true,
   canSelfService: j['can_self_service'] == true,
   canSubmitOvertime: j['can_submit_overtime'] == true,
+  isSuperadmin: j['is_superadmin'] == true,
+  isSubUnitAdmin: j['is_sub_unit_admin'] == true,
 );
 
 /// Isian login → body JSON POST /mobile/login.

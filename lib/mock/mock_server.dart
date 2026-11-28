@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 
+import 'mock_admin.dart';
 import 'mock_approval.dart';
 import 'mock_attendance.dart';
 import 'mock_auth.dart';
@@ -40,6 +41,7 @@ class MockServer implements HttpClientAdapter {
     ...approvalRoutes,
     ...organizationRoutes,
     ...profileRoutes,
+    ...adminRoutes,
   ];
 
   @override

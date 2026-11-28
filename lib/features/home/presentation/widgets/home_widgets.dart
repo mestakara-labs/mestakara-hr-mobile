@@ -49,7 +49,7 @@ class HomeHeader extends StatelessWidget {
                   Text(dayPartOf(DateTime.now()).greeting, style: AppText.custom(13, FontWeight.w400, white70)),
                   Text(user.name, style: AppText.custom(18, FontWeight.w700, Colors.white)),
                   Text(
-                    '${user.positionName} · ${user.subUnitName}',
+                    user.admin?.label ?? '${user.positionName} · ${user.subUnitName}',
                     style: AppText.custom(12, FontWeight.w400, const Color(0xFFC8EBD4)),
                     overflow: TextOverflow.ellipsis,
                   ),

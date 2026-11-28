@@ -3,6 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/platform/device_integrity.dart';
+import '../features/admin/domain/admin_entities.dart';
+import '../features/admin/presentation/screens/admin_attendance_screen.dart';
+import '../features/admin/presentation/screens/admin_clock_screen.dart';
+import '../features/admin/presentation/screens/admin_employee_attendance_screen.dart';
+import '../features/admin/presentation/screens/admin_leave_approval_screen.dart';
+import '../features/admin/presentation/screens/admin_overtime_approval_screen.dart';
+import '../features/admin/presentation/screens/admin_overtime_detail_screen.dart';
+import '../features/admin/presentation/screens/admin_recap_screens.dart';
 import '../features/approval/presentation/screens/approval_detail_screen.dart';
 import '../features/approval/presentation/screens/approvals_screen.dart';
 import '../features/approval/presentation/screens/reject_approval_screen.dart';
@@ -136,6 +144,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/overtime', builder: (_, _) => const OvertimeScreen()),
       GoRoute(path: '/overtime/new', builder: (_, _) => const OvertimeRequestScreen()),
+      // Panel Admin Sub Unit & Superadmin (hak akses dicek server per ability).
+      GoRoute(path: '/admin/attendance', builder: (_, _) => const AdminAttendanceScreen()),
+      GoRoute(
+        path: '/admin/employees/:id',
+        builder: (_, state) => AdminEmployeeAttendanceScreen(
+          employeeId: state.pathParameters['id']!,
+          employee: state.extra as AdminEmployee?,
+        ),
+      ),
+      GoRoute(path: '/admin/clock', builder: (_, _) => const AdminClockScreen()),
+      GoRoute(
+        path: '/admin/clock/confirm',
+        builder: (_, state) => AdminClockConfirmScreen(draft: state.extra! as AdminClockDraft),
+      ),
+      GoRoute(path: '/admin/recap/attendance', builder: (_, _) => const AdminAttendanceRecapScreen()),
+      GoRoute(path: '/admin/recap/overtime', builder: (_, _) => const AdminOvertimeRecapScreen()),
+      GoRoute(path: '/admin/recap/payroll', builder: (_, _) => const AdminPayrollRecapScreen()),
+      GoRoute(path: '/admin/approval/leave', builder: (_, _) => const AdminLeaveApprovalScreen()),
+      GoRoute(path: '/admin/approval/overtime', builder: (_, _) => const AdminOvertimeApprovalScreen()),
+      GoRoute(
+        path: '/admin/approval/overtime/:id',
+        builder: (_, state) => AdminOvertimeDetailScreen(
+          id: state.pathParameters['id']!,
+          adjust: state.uri.queryParameters['adjust'] == '1',
+        ),
+      ),
       GoRoute(
         path: '/overtime/batch/:id',
         builder: (_, state) => OvertimeBatchScreen(batchId: state.pathParameters['id']!),

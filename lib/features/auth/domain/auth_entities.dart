@@ -10,6 +10,8 @@ class Capabilities {
     required this.canApprove,
     required this.canSelfService,
     this.canSubmitOvertime = false,
+    this.isSuperadmin = false,
+    this.isSubUnitAdmin = false,
   });
 
   /// Absen untuk diri sendiri (Karyawan Casual).
@@ -29,8 +31,46 @@ class Capabilities {
   /// Karyawan lain hanya melihat lembur yang diajukan untuknya.
   final bool canSubmitOvertime;
 
+  /// Peran web yang login di aplikasi: panel admin di Beranda.
+  final bool isSuperadmin;
+  final bool isSubUnitAdmin;
+
   /// Tidak punya fitur absen sama sekali (HOME-04).
   bool get hasNoAttendance => !canClockSelf && !canClockForSubordinates;
+}
+
+/// Hak akses web (ability) yang membuka menu panel admin.
+abstract final class AdminAbility {
+  static const attendanceView = 'rekap-hadir.lihat';
+  static const manualClock = 'absen-manual.kelola';
+  static const leaveVerify = 'pengajuan.verifikasi';
+  static const overtimeApproval = 'lembur.approval';
+  static const overtimeAdjust = 'lembur.sesuaikan';
+  static const overtimeRecap = 'lembur.rekap';
+  static const payroll = 'upah.kelola';
+}
+
+/// Peran admin akun yang login (me.admin). null untuk karyawan biasa.
+class AdminAccess {
+  const AdminAccess({
+    required this.role,
+    required this.abilities,
+    this.subUnitId,
+    this.subUnitName,
+  });
+
+  final String role; // "Superadmin" | "Admin Sub Unit"
+  final String? subUnitId;
+  final String? subUnitName; // null = seluruh sub unit
+  final Set<String> abilities;
+
+  bool get isSuperadmin => role == 'Superadmin';
+  bool can(String ability) => abilities.contains(ability);
+
+  /// "Admin Sub Unit · Kebun Kertamanah" / "Superadmin SDM · Seluruh Sub Unit".
+  String get label => isSuperadmin
+      ? 'Superadmin SDM · Seluruh Sub Unit'
+      : '$role · ${subUnitName ?? '-'}';
 }
 
 /// Data pengguna yang login (GET /mobile/me).
@@ -50,6 +90,7 @@ class AppUser {
     required this.capabilities,
     this.deviceName,
     this.deviceBoundAt,
+    this.admin,
   });
 
   final String id;
@@ -74,4 +115,7 @@ class AppUser {
   final Capabilities capabilities;
   final String? deviceName; // HP yang terikat (AUTH-13)
   final DateTime? deviceBoundAt;
+
+  /// Panel admin (Admin Sub Unit / Superadmin); null untuk karyawan biasa.
+  final AdminAccess? admin;
 }

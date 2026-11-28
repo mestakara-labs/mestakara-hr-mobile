@@ -1,0 +1,37 @@
+# Regresi: Admin Sub Unit membuka panel, Data Absensi, lalu mengabsenkan
+# satu karyawan (alasan pilihan bawaan). GPS palsu (USE_FAKE_GPS) di env dev.
+appId: id.co.ptpn.mestakara.mestakara_hr_mobile
+tags: [smoke, admin]
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      USERNAME: sri.wahyuni
+- assertVisible: ".*Admin Sub Unit · Kebun Kertamanah.*" # label peran di header
+- scrollUntilVisible:
+    element: "Panel Admin Sub Unit.*" # judul + subjudul satu node aksesibilitas
+    direction: DOWN
+    timeout: 20000
+- assertNotVisible: "Approval Izin"
+- tapOn: "Data Absensi.*"
+- extendedWaitUntil:
+    visible: ".*Rina Marlina.*"
+    timeout: 10000
+- back
+- scrollUntilVisible:
+    element: "Absenkan Karyawan.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Absenkan Karyawan.*"
+- extendedWaitUntil:
+    visible: ".*Andi Saputra.*"
+    timeout: 10000
+- tapOn: ".*Andi Saputra.*"
+- tapOn: 'Lanjut \(1 karyawan\)'
+- extendedWaitUntil:
+    visible: 'Absenkan Masuk \(1\)'
+    timeout: 20000
+- tapOn: 'Absenkan Masuk \(1\)'
+- extendedWaitUntil:
+    visible: "1 karyawan diabsenkan.*"
+    timeout: 15000

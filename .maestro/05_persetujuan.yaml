@@ -7,7 +7,7 @@ tags: [smoke, approval]
     env:
       USERNAME: dewi.lestari
 - extendedWaitUntil: # Beranda selesai dimuat
-    visible: "Absen Masuk"
+    visible: "(Absen Masuk|Hari ini libur).*" # akhir pekan: jadwal mock libur
     timeout: 15000
 - scrollUntilVisible:
     element: "Persetujuan"

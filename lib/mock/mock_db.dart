@@ -89,6 +89,58 @@ class MockDb {
       canApprove: false,
       canSelfService: false,
     ),
+    MockUser(
+      id: '105',
+      name: 'Sri Wahyuni',
+      username: 'sri.wahyuni',
+      email: 'sri.wahyuni@mestakara.id',
+      nik: '2019030045',
+      registrationNumber: 'T-0045',
+      positionName: 'Staf SDM',
+      subUnitName: 'Kebun Kertamanah',
+      employmentStatus: 'Karyawan Tetap',
+      workGroupName: '-',
+      supervisorName: 'Kepala Tata Usaha',
+      canClockSelf: true,
+      canClockForSubordinates: false,
+      canApprove: false,
+      canSelfService: true,
+      admin: {
+        'role': 'Admin Sub Unit',
+        'sub_unit': {'id': 'su-1', 'name': 'Kebun Kertamanah'},
+        'abilities': ['rekap-hadir.lihat', 'absen-manual.kelola', 'lembur.rekap'],
+      },
+    ),
+    MockUser(
+      id: '106',
+      name: 'Hendra Gunawan',
+      username: 'hendra.gunawan',
+      email: 'hendra.gunawan@mestakara.id',
+      nik: '2012070018',
+      registrationNumber: 'T-0018',
+      positionName: 'Kepala SDM',
+      subUnitName: 'Kantor Kebun',
+      employmentStatus: 'Karyawan Tetap',
+      workGroupName: '-',
+      supervisorName: 'Manajer Kebun',
+      canClockSelf: true,
+      canClockForSubordinates: false,
+      canApprove: false,
+      canSelfService: true,
+      admin: {
+        'role': 'Superadmin',
+        'sub_unit': null,
+        'abilities': [
+          'rekap-hadir.lihat',
+          'absen-manual.kelola',
+          'pengajuan.verifikasi',
+          'lembur.approval',
+          'lembur.sesuaikan',
+          'lembur.rekap',
+          'upah.kelola',
+        ],
+      },
+    ),
   ];
 
   /// Header X-Pending-Events terakhir per akun (meniru
@@ -151,6 +203,7 @@ class MockUser {
     required this.canApprove,
     required this.canSelfService,
     this.canSubmitOvertime = false,
+    this.admin,
   });
 
   final String id;
@@ -171,6 +224,9 @@ class MockUser {
 
   /// Jabatan Mandor / BRM-5 ke atas (MobileCapabilities::canSubmitOvertime).
   final bool canSubmitOvertime;
+
+  /// Peran admin (me.admin) untuk panel admin; null = karyawan biasa.
+  final Map<String, dynamic>? admin;
 
   /// Bentuk JSON sama dengan yang diharapkan dari GET /mobile/me.
   Map<String, dynamic> toJson() {
@@ -199,7 +255,10 @@ class MockUser {
         'can_approve': canApprove,
         'can_self_service': canSelfService,
         'can_submit_overtime': canSubmitOvertime,
+        'is_superadmin': admin?['role'] == 'Superadmin',
+        'is_sub_unit_admin': admin?['role'] == 'Admin Sub Unit',
       },
+      'admin': admin,
     };
   }
 }

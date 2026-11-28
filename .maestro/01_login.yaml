@@ -6,4 +6,4 @@ tags: [smoke]
     file: common/login.yaml
     env:
       USERNAME: siti.rahma
-- assertVisible: "Absen Masuk"
+- assertVisible: "(Absen Masuk|Hari ini libur).*" # akhir pekan: jadwal mock libur

@@ -7,7 +7,7 @@ tags: [smoke, payroll]
     env:
       USERNAME: siti.rahma
 - extendedWaitUntil: # Beranda selesai dimuat
-    visible: "Absen Masuk"
+    visible: "(Absen Masuk|Hari ini libur).*" # akhir pekan: jadwal mock libur
     timeout: 15000
 - tapOn: "Upah\nTab 4 dari 5" # tombol tab bawah (label aksesibilitas)
 - extendedWaitUntil: # data dimuat dari API
