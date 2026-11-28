@@ -17,8 +17,8 @@ class _MockRepo extends Mock implements ApprovalRepository {}
 
 const _summary = ApprovalSummary(
   pending: 1,
-  pendingLeave: 1,
-  pendingPermit: 0,
+  pendingLeave: 0,
+  pendingPermit: 1,
   approvedThisMonth: 4,
   rejectedThisMonth: 1,
   teamOnLeaveToday: 2,
@@ -32,8 +32,8 @@ ApprovalItem _item() => ApprovalItem(
   subUnitName: 'Kebun A',
   request: LeaveRequest(
     id: 'L1',
-    kind: 'leave',
-    type: 'Cuti Tahunan',
+    kind: 'permit',
+    type: 'Keperluan Keluarga',
     startDate: DateTime(2026, 11, 11),
     endDate: DateTime(2026, 11, 13),
     allDay: true,
@@ -87,9 +87,10 @@ void main() {
     expect(find.text('Menunggu Persetujuan Anda'), findsOneWidget);
     expect(find.text('Menunggu · 1'), findsOneWidget);
     expect(find.text('Siti Aminah'), findsOneWidget);
-    expect(find.text('Cuti Tahunan · 3 hari'), findsOneWidget);
+    expect(find.text('Izin Keperluan Keluarga · 3 hari'), findsOneWidget);
     expect(find.text('Pemetik Teh · 3 jam lalu'), findsOneWidget);
-    expect(find.text('Cuti'), findsOneWidget);
+    expect(find.text('Izin'), findsOneWidget); // badge jenis
+    expect(find.textContaining('cuti'), findsNothing);
   });
 
   testWidgets('daftar kosong -> "Tidak ada pengajuan."', (tester) async {
@@ -129,7 +130,7 @@ void main() {
 
       verify(() => repo.approve('A1', note: null)).called(1);
       expect(
-        find.text('Disetujui. Diteruskan ke Admin SDM untuk verifikasi.'),
+        find.text('Disetujui. Diteruskan ke Superadmin untuk persetujuan akhir.'),
         findsOneWidget,
       );
       // Sekali saat dibuka, sekali lagi setelah disetujui.

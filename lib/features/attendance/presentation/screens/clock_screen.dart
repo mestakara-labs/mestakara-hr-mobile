@@ -340,14 +340,14 @@ class _ClockScreenState extends ConsumerState<ClockScreen> {
       if (s.isFieldDuty)
         const InfoBanner(
           'Dinas luar tidak dicek terhadap lokasi kerja. Absen ditandai "dinas luar", '
-          'perlu persetujuan atasan, dan ditinjau Admin SDM.',
+          'perlu persetujuan atasan, dan ditinjau Superadmin.',
           color: AppColors.indigo,
           background: AppColors.indigoSoft,
         ),
       if (!s.isFieldDuty && s.phase == ClockPhase.ready && !s.area!.inside)
         const InfoBanner(
           'Anda di luar area lokasi kerja. Absen tetap bisa dikirim, tetapi ditandai '
-          '"di luar area" dan ditinjau Admin SDM.',
+          '"di luar area" dan ditinjau Superadmin.',
           icon: Icons.warning_amber_rounded,
           color: AppColors.orange,
           background: AppColors.orangeSoft,

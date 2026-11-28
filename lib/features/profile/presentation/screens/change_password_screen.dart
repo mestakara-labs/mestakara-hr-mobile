@@ -80,7 +80,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           ],
           AppButton(label: 'Simpan Kata Sandi', loading: _loading, onPressed: _save),
           const SizedBox(height: 16),
-          Center(child: Text('Lupa kata sandi? Hubungi Admin SDM untuk reset.', style: AppText.caption)),
+          Center(child: Text('Lupa kata sandi? Hubungi Superadmin untuk reset.', style: AppText.caption)),
         ],
       ),
     );

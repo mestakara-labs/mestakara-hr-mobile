@@ -147,7 +147,7 @@ void main() {
     for (final label in ['Riwayat Absensi', 'Jadwal Shift', 'Absen Tertunda', 'Profil & Akun']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    for (final label in ['Absenkan Bawahan', 'Absen Dicatat', 'Izin & Cuti', 'Persetujuan']) {
+    for (final label in ['Absenkan Bawahan', 'Absen Dicatat', 'Izin', 'Persetujuan']) {
       expect(find.text(label), findsNothing, reason: label);
     }
 
@@ -175,7 +175,7 @@ void main() {
     for (final label in [
       'Absen Dicatat',
       'Absen Tertunda',
-      'Izin & Cuti',
+      'Izin',
       'Lembur',
       'Slip Upah',
       'Persetujuan',

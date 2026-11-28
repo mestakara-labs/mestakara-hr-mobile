@@ -59,7 +59,7 @@ void main() {
 
     expect(find.text('2 absen belum terkirim'), findsOneWidget);
     expect(find.text('Ditolak: Ditolak: periode dikunci'), findsOneWidget);
-    expect(find.text('Hubungi Admin SDM untuk koreksi'), findsOneWidget);
+    expect(find.text('Hubungi Superadmin untuk koreksi'), findsOneWidget);
     expect(find.text('Offline · jam HP 07.45'), findsOneWidget);
     expect(find.text('Menunggu'), findsNWidgets(2)); // tile statistik + pil
     expect(find.text('Logout'), findsOneWidget);

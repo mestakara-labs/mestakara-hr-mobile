@@ -10,4 +10,8 @@ AppNotification appNotificationFromJson(Map<String, dynamic> j) => AppNotificati
   body: j['body'] ?? '',
   createdAt: parseDate(j['created_at']) ?? DateTime.now(),
   isRead: j['is_read'] == true,
+  period: switch (j['data']) {
+    {'period': final Object p} => p.toString(),
+    _ => null,
+  },
 );

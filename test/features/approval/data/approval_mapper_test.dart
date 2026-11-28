@@ -27,8 +27,6 @@ void main() {
               'status': 'pending',
               'submitted_at': '2026-11-04T08:00:00',
             },
-            'leave_balance_before': 9,
-            'leave_balance_after': 6,
             'team_availability': [
               {'date': '2026-11-12', 'present': 6, 'total': 8},
             ],
@@ -43,8 +41,42 @@ void main() {
       expect(item.employeeName, 'Siti Aminah');
       expect(item.request.isLeave, isTrue);
       expect(item.request.durationDays, 3);
-      expect(item.balanceAfter, 6);
       expect(item.teamDays.single.isTight, isTrue);
     },
   );
+
+  test('request.overtime & hasil decide-bulk terbaca', () {
+    final item = approvalItemFromJson({
+      'id': 'r1',
+      'employee': {'name': 'Rina'},
+      'request': {
+        'id': 'r1',
+        'kind': 'overtime',
+        'type': 'Lembur',
+        'start_date': '2026-11-02',
+        'end_date': '2026-11-02',
+        'status': 'pending',
+        'submitted_at': '2026-11-02T20:00:00',
+        'overtime': {
+          'batch_id': 'b1',
+          'batch_size': 3,
+          'submitted_by': {'employee_id': 'e1', 'name': 'Dewi Lestari'},
+          'type': 'Reguler',
+          'is_adjusted': false,
+        },
+      },
+    });
+    expect(item.overtime?.batchId, 'b1');
+    expect(item.overtime?.batchSize, 3);
+    expect(item.overtime?.submittedByName, 'Dewi Lestari');
+
+    final bulk = bulkDecisionFromJson({
+      'decided': ['r1', 'r2'],
+      'failed': [
+        {'id': 'r3', 'code': 'already_decided', 'message': 'Sudah diputuskan.'},
+      ],
+    });
+    expect(bulk.decided, ['r1', 'r2']);
+    expect(bulk.failed, ['Sudah diputuskan.']);
+  });
 }

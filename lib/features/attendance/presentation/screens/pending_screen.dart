@@ -121,7 +121,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
               const SizedBox(height: 4),
               Text(
                 'Absen dihapus dari HP hanya setelah server mengonfirmasi. Absen yang ditolak '
-                'karena periode dikunci perlu dikoreksi oleh Admin SDM.',
+                'karena periode dikunci perlu dikoreksi oleh Superadmin.',
                 style: AppText.custom(13, FontWeight.w500),
               ),
             ],
@@ -165,7 +165,7 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
                 const SizedBox(height: 2),
                 Text(
                   rejected
-                      ? 'Hubungi Admin SDM untuk koreksi'
+                      ? 'Hubungi Superadmin untuk koreksi'
                       : '${e.isOffline ? 'Offline' : 'Online'} · jam HP ${Fmt.time(e.deviceTime)}',
                   style: AppText.caption,
                 ),

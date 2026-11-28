@@ -105,7 +105,7 @@ class HistoryDetailScreen extends ConsumerWidget {
                 Text('Catatan', style: AppText.custom(13, FontWeight.w400, AppColors.textSubtle)),
                 const SizedBox(height: 4),
                 Text(
-                  day.note ?? 'Absen bertanda (luar area, offline) ditinjau Admin SDM.',
+                  day.note ?? 'Absen bertanda (luar area, offline) ditinjau Superadmin.',
                   style: AppText.custom(13, FontWeight.w500),
                 ),
               ],

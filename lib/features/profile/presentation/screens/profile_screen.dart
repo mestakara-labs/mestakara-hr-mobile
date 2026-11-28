@@ -43,6 +43,12 @@ class ProfileScreen extends ConsumerWidget {
                     subtitle: 'Biodata, kontak & alamat',
                     onTap: () => context.push('/profile/personal'),
                   ),
+                  MenuTile(
+                    icon: Icons.account_tree_outlined,
+                    title: 'Struktur Organisasi',
+                    subtitle: 'Atasan berjenjang & bawahan langsung',
+                    onTap: () => context.push('/profile/organization'),
+                  ),
                   if (selfService) ...[
                     MenuTile(
                       icon: Icons.groups_outlined,
@@ -63,7 +69,7 @@ class ProfileScreen extends ConsumerWidget {
                   MenuTile(
                     icon: Icons.lock_outline,
                     title: 'Ganti Kata Sandi',
-                    subtitle: 'Lupa kata sandi? Reset oleh Admin SDM',
+                    subtitle: 'Lupa kata sandi? Reset oleh Superadmin',
                     iconColor: AppColors.textMuted,
                     iconBackground: AppColors.surfaceSunken,
                     onTap: () => context.push('/profile/password'),
@@ -81,7 +87,7 @@ class ProfileScreen extends ConsumerWidget {
                   MenuTile(
                     icon: Icons.help_outline,
                     title: 'Bantuan',
-                    subtitle: 'Ganti HP? Hubungi Admin SDM',
+                    subtitle: 'Ganti HP? Hubungi Superadmin',
                     iconColor: AppColors.textMuted,
                     iconBackground: AppColors.surfaceSunken,
                     onTap: () => _showHelp(context),
@@ -135,7 +141,7 @@ class ProfileScreen extends ConsumerWidget {
       title: 'Bantuan',
       message:
           'Satu akun hanya untuk satu HP. Untuk pindah HP, lupa kata sandi, '
-          'atau data yang tidak sesuai, hubungi Admin SDM di kantor kebun.',
+          'atau data yang tidak sesuai, hubungi Superadmin.',
     );
   }
 }

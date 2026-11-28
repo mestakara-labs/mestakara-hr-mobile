@@ -22,4 +22,8 @@ abstract interface class ApprovalRepository {
     required String reason,
     String? note,
   });
+
+  /// POST /mobile/approvals/decide-bulk dengan keputusan 'approve', mis.
+  /// semua karyawan satu kiriman lembur.
+  Future<Result<BulkDecisionResult>> approveAll(List<String> ids);
 }

@@ -1,6 +1,6 @@
 /// Entity profil karyawan. Dart murni: tanpa JSON, tanpa UI.
 ///
-/// Semua kolom boleh kosong: data dikelola Admin SDM dan bisa belum
+/// Semua kolom boleh kosong: data dikelola Superadmin dan bisa belum
 /// lengkap; layar menampilkan "Belum diisi".
 library;
 

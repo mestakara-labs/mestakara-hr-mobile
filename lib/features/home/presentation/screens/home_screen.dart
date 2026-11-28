@@ -264,7 +264,7 @@ class NoAttendanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Status yang tidak sesuai? Hubungi Admin SDM untuk cek status kepegawaian.',
+            'Status yang tidak sesuai? Hubungi Superadmin untuk cek status kepegawaian.',
             textAlign: TextAlign.center,
             style: AppText.caption,
           ),

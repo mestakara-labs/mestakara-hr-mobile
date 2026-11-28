@@ -49,7 +49,7 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
       case Ok():
         showMessage(
           context,
-          'Disetujui. Diteruskan ke Admin SDM untuk verifikasi.',
+          'Disetujui. Diteruskan ke Superadmin untuk persetujuan akhir.',
         );
         context.pop();
       case Err(:final failure):
@@ -140,10 +140,12 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
                 'Diajukan',
                 '${Fmt.shortDayDate(r.submittedAt)} · ${Fmt.time(r.submittedAt)}',
               ),
-              if (r.substituteName != null)
-                InfoRow('Pengganti', r.substituteName!),
-              if (r.phone != null)
-                InfoRow('No. HP', r.phone!, valueColor: AppColors.primary),
+              if (item.overtime case final ot?) ...[
+                InfoRow('Diajukan oleh', ot.submittedByName),
+                if (ot.batchSize > 1)
+                  InfoRow('Kiriman', '${ot.batchSize} karyawan'),
+                InfoRow('Jenis lembur', ot.type),
+              ],
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -187,11 +189,6 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
           ),
         ),
 
-        // Dampak ke sisa cuti
-        if (item.balanceBefore != null && item.balanceAfter != null) ...[
-          const SizedBox(height: 12),
-          _balanceCard(item.balanceBefore!, item.balanceAfter!),
-        ],
 
         // Ketersediaan tim
         if (item.teamDays.isNotEmpty) ...[
@@ -220,8 +217,8 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
               const SizedBox(height: 10),
               const FlowStep(
                 number: 2,
-                title: 'Admin SDM',
-                subtitle: 'Verifikasi & pencatatan setelah Anda setujui',
+                title: 'Superadmin SDM',
+                subtitle: 'Persetujuan akhir setelah Anda setujui',
               ),
             ],
           ),
@@ -239,72 +236,13 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
             controller: _noteCtrl,
             maxLines: 3,
             decoration: const InputDecoration(
-              hintText: 'Contoh: Disetujui, pastikan serah terima pekerjaan.',
+              hintText: 'Contoh: Disetujui, semoga acaranya lancar.',
             ),
           ),
         ],
       ],
     );
   }
-
-  Widget _balanceCard(int before, int after) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.primarySoft,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Sisa cuti saat ini',
-                style: AppText.custom(
-                  11,
-                  FontWeight.w400,
-                  AppColors.primaryDark,
-                ),
-              ),
-              Text(
-                '$before hari',
-                style: AppText.custom(
-                  18,
-                  FontWeight.w700,
-                  AppColors.primaryDark,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Icon(Icons.arrow_forward, color: AppColors.primaryDark),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                'Jika disetujui',
-                style: AppText.custom(
-                  11,
-                  FontWeight.w400,
-                  AppColors.primaryDark,
-                ),
-              ),
-              Text(
-                '$after hari',
-                style: AppText.custom(
-                  18,
-                  FontWeight.w700,
-                  AppColors.primaryDark,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 
   Widget _teamCard(ApprovalItem item) => AppCard(
     child: Column(

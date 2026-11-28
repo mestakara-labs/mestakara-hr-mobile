@@ -28,6 +28,7 @@ Capabilities capabilitiesFromJson(Map<String, dynamic> j) => Capabilities(
   canClockForSubordinates: j['can_clock_for_subordinates'] == true,
   canApprove: j['can_approve'] == true,
   canSelfService: j['can_self_service'] == true,
+  canSubmitOvertime: j['can_submit_overtime'] == true,
 );
 
 /// Isian login → body JSON POST /mobile/login.
@@ -38,6 +39,7 @@ Map<String, dynamic> loginToFields({
   required String deviceName,
   String? platform,
   String? osVersion,
+  String? appVersion,
 }) => {
   'login': login,
   'password': password,
@@ -46,6 +48,8 @@ Map<String, dynamic> loginToFields({
   // Opsional di kontrak; ditampilkan web di detail Akun & Perangkat.
   if (platform != null) 'platform': platform,
   if (osVersion != null) 'os_version': osVersion,
+  // Dibandingkan server dengan versi minimum untuk "aplikasi usang".
+  if (appVersion != null) 'app_version': appVersion,
 };
 
 /// Jawaban POST /mobile/login. Hanya hidup di lapisan data: token tidak

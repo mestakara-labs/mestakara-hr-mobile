@@ -39,6 +39,20 @@ void main() {
       rejectedThisMonth: 0,
       teamOnLeaveToday: 0,
     );
+    // Cuti hanya muncul untuk data lama dari server.
     expect(s.breakdown, '1 cuti, 1 izin, 1 lembur');
+  });
+
+  test('ringkasan persetujuan tanpa cuti bila tidak ada', () {
+    const s = ApprovalSummary(
+      pending: 2,
+      pendingLeave: 0,
+      pendingPermit: 2,
+      pendingOvertime: 0,
+      approvedThisMonth: 0,
+      rejectedThisMonth: 0,
+      teamOnLeaveToday: 0,
+    );
+    expect(s.breakdown, '2 izin');
   });
 }

@@ -1,13 +1,14 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:uuid/uuid.dart';
 
 /// Identitas perangkat untuk ikatan "satu akun satu HP" (AUTH-07).
 ///
 /// device_id = UUID acak yang dibuat sekali lalu disimpan di secure storage.
 /// Catatan: jika aplikasi di-uninstall, device_id baru akan dibuat dan
-/// Admin SDM perlu melepas ikatan HP lama dari web.
+/// Superadmin perlu melepas ikatan HP lama dari web.
 class DeviceIdentity {
   static const _storage = FlutterSecureStorage();
   static const _key = 'device_id';
@@ -55,6 +56,16 @@ class DeviceIdentity {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         return (await info.iosInfo).systemVersion;
       }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Versi aplikasi dari pubspec tanpa nomor build, contoh "1.0.3".
+  /// Server membandingkannya dengan versi minimum (hr.mobile.min_app_version)
+  /// untuk menghitung "aplikasi usang". null bila gagal dibaca.
+  static Future<String?> appVersion() async {
+    try {
+      return (await PackageInfo.fromPlatform()).version;
     } catch (_) {}
     return null;
   }

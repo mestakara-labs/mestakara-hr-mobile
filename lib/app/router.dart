@@ -17,12 +17,14 @@ import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/home/presentation/screens/home_screen.dart';
-import '../features/leave/presentation/screens/leave_request_screen.dart';
 import '../features/leave/presentation/screens/leave_screen.dart';
 import '../features/leave/presentation/screens/permit_request_screen.dart';
 import '../features/notifications/presentation/screens/notifications_screen.dart';
 import '../features/organization/presentation/screens/assignment_history_screen.dart';
+import '../features/organization/presentation/screens/org_chart_screen.dart';
 import '../features/organization/presentation/screens/work_group_screen.dart';
+import '../features/overtime/presentation/screens/overtime_batch_screen.dart';
+import '../features/overtime/presentation/screens/overtime_request_screen.dart';
 import '../features/overtime/presentation/screens/overtime_screen.dart';
 import '../features/payroll/presentation/screens/payslip_detail_screen.dart';
 import '../features/payroll/presentation/screens/payslips_screen.dart';
@@ -125,6 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/personal', builder: (_, _) => const PersonalDataScreen()),
       GoRoute(path: '/profile/work-group', builder: (_, _) => const WorkGroupScreen()),
       GoRoute(path: '/profile/assignments', builder: (_, _) => const AssignmentHistoryScreen()),
+      GoRoute(path: '/profile/organization', builder: (_, _) => const OrgChartScreen()),
 
       // ---------------- Tahap 2: layanan mandiri
       GoRoute(
@@ -132,9 +135,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => PayslipDetailScreen(period: s.pathParameters['period']!),
       ),
       GoRoute(path: '/overtime', builder: (_, _) => const OvertimeScreen()),
+      GoRoute(path: '/overtime/new', builder: (_, _) => const OvertimeRequestScreen()),
+      GoRoute(
+        path: '/overtime/batch/:id',
+        builder: (_, state) => OvertimeBatchScreen(batchId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/leave', builder: (_, _) => const LeaveScreen()),
       GoRoute(path: '/leave/permit', builder: (_, _) => const PermitRequestScreen()),
-      GoRoute(path: '/leave/annual', builder: (_, _) => const LeaveRequestScreen()),
 
       // ---------------- Tahap 2: persetujuan atasan
       GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsScreen()),

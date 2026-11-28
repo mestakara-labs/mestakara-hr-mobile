@@ -52,3 +52,32 @@ Assignment assignmentFromJson(Map<String, dynamic> j) => Assignment(
   decreeNumber: j['decree_number'] ?? '-',
   decreeDate: parseDate(j['decree_date']),
 );
+
+OrgPerson orgPersonFromJson(Map<String, dynamic> j) => OrgPerson(
+  employeeId: j['employee_id'].toString(),
+  name: j['name'] ?? '',
+  initials: j['initials'] ?? '',
+  positionTitle: j['position_title'],
+  brmLevel: j['brm_level'] as int?,
+  employmentStatus: j['employment_status'],
+  badge: j['badge'],
+  isDirectSupervisor: j['is_direct_supervisor'] == true,
+);
+
+List<OrgPerson> _people(Object? list) => [
+  for (final p in (list as List? ?? const []))
+    orgPersonFromJson(Map<String, dynamic>.from(p)),
+];
+
+OrgChart orgChartFromJson(Map<String, dynamic> j) {
+  final subordinates = _people(j['subordinates']);
+  return OrgChart(
+    title: j['title'] ?? '',
+    supervisors: _people(j['supervisors']),
+    me: orgPersonFromJson(Map<String, dynamic>.from(j['me'] ?? const {})),
+    subordinates: subordinates,
+    directSubordinateCount:
+        j['direct_subordinate_count'] ?? subordinates.length,
+    sourceNote: j['source_note'] ?? '',
+  );
+}

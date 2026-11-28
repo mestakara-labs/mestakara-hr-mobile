@@ -12,6 +12,12 @@ final workGroupProvider = FutureProvider.autoDispose<WorkGroup?>(
       .valueOrThrow,
 );
 
+final orgChartProvider = FutureProvider.autoDispose<OrgChart>(
+  (ref) async =>
+      (await ref.watch(organizationRepositoryProvider).organization())
+          .valueOrThrow,
+);
+
 final assignmentHistoryProvider = FutureProvider.autoDispose<AssignmentHistory>(
   (ref) async =>
       (await ref.watch(organizationRepositoryProvider).assignmentHistory())

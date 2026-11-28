@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/providers.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/overtime_entities.dart';
 import '../overtime_labels.dart';
 import '../overtime_providers.dart';
-import 'overtime_form_sheet.dart';
+import '../widgets/overtime_widgets.dart';
 
-/// Layar Lembur (desain: "Tahap Berikutnya / Lembur", OT-01, OT-02, OT-04).
+/// Layar Lembur (desain page 06, OT-01, OT-02, OT-04).
 ///
-/// Alur: pilih bulan → rekap + catatan per hari → tombol "Catat Lembur"
-/// membuka form (overtime_form_sheet.dart) → setelah terkirim, data dimuat
-/// ulang otomatis (OvertimeActions.record).
+/// - Tab "Pengajuan Saya": lembur saya per bulan (yang saya ajukan, yang
+///   diajukan atasan untuk saya, dan yang dicatat admin).
+/// - Tab "Usulan Bawahan" (bila punya bawahan): kiriman dari bawahan
+///   langsung, baca saja; keputusannya lewat menu Persetujuan.
+/// - Tombol "Ajukan Lembur" hanya untuk Mandor / BRM-5 ke atas.
 class OvertimeScreen extends ConsumerStatefulWidget {
   const OvertimeScreen({super.key});
 
@@ -23,53 +27,79 @@ class OvertimeScreen extends ConsumerStatefulWidget {
 
 class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  int _tab = 0; // 0 = Pengajuan Saya, 1 = Usulan Bawahan
 
   void _shiftMonth(int delta) =>
       setState(() => _month = DateTime(_month.year, _month.month + delta, 1));
 
-  Future<void> _openForm(String rulesNote) async {
-    final saved = await showOvertimeForm(context, rulesNote: rulesNote);
-    if (saved == true && mounted) {
-      showMessage(context, 'Lembur dicatat dan dikirim ke atasan untuk disetujui.');
+  Future<void> _openForm() async {
+    final sent = await context.push<bool>('/overtime/new');
+    if (sent == true && mounted) {
+      showMessage(context, 'Pengajuan lembur terkirim ke atasan.');
     }
+  }
+
+  void _openBatch(OvertimeBatch b) {
+    if (b.batchId == null) return; // dicatat admin: tidak ada detail kiriman
+    context.push('/overtime/batch/${b.batchId}');
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(overtimeMonthProvider(_month));
-    final rulesNote = data.value?.rulesNote ?? '';
+    final caps = ref.watch(currentUserProvider).capabilities;
+    final showTabs = caps.canApprove;
+    final tab = showTabs ? _tab : 0;
+    final mine = ref.watch(overtimeMonthProvider(_month));
+    final rulesNote = mine.value?.rulesNote ?? '';
 
     return SubPage(
       title: 'Lembur',
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppButton(label: 'Catat Lembur', icon: Icons.add, onPressed: () => _openForm(rulesNote)),
-          if (rulesNote.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(rulesNote, style: AppText.caption, textAlign: TextAlign.center),
-          ],
-        ],
-      ),
+      bottom: caps.canSubmitOvertime
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppButton(
+                  label: 'Ajukan Lembur',
+                  icon: Icons.add,
+                  onPressed: _openForm,
+                ),
+                if (rulesNote.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    rulesNote,
+                    style: AppText.caption,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ],
+            )
+          : null,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _monthPicker(),
-          const SizedBox(height: 12),
-          AsyncView(
-            value: data,
-            onRetry: () => ref.invalidate(overtimeMonthProvider(_month)),
-            builder: (m) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _summary(m),
-                const SectionHeader('Catatan Lembur'),
-                if (m.items.isEmpty) const EmptyView('Belum ada lembur di bulan ini.'),
-                for (final e in m.items)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: _EntryCard(entry: e)),
-              ],
+          if (showTabs) ...[
+            const SizedBox(height: 12),
+            SegmentToggle(
+              labels: const ['Pengajuan Saya', 'Usulan Bawahan'],
+              selected: tab,
+              onSelected: (i) => setState(() => _tab = i),
             ),
-          ),
+          ],
+          const SizedBox(height: 12),
+          if (tab == 0)
+            AsyncView(
+              value: mine,
+              onRetry: () => ref.invalidate(overtimeMonthProvider(_month)),
+              builder: (m) => _mine(m, caps.canSubmitOvertime),
+            )
+          else
+            AsyncView(
+              value: ref.watch(subordinateProposalsProvider(_month)),
+              onRetry: () =>
+                  ref.invalidate(subordinateProposalsProvider(_month)),
+              builder: _proposals,
+            ),
         ],
       ),
     );
@@ -80,18 +110,55 @@ class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(
         children: [
-          IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => _shiftMonth(-1)),
-          Expanded(
-            child: Text(Fmt.monthYear(_month), textAlign: TextAlign.center, style: AppText.custom(15, FontWeight.w700)),
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => _shiftMonth(-1),
           ),
-          IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shiftMonth(1)),
+          Expanded(
+            child: Text(
+              Fmt.monthYear(_month),
+              textAlign: TextAlign.center,
+              style: AppText.custom(15, FontWeight.w700),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () => _shiftMonth(1),
+          ),
         ],
       ),
     );
   }
 
+  Widget _mine(OvertimeMonth m, bool canSubmit) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _summary(m),
+        if (!canSubmit) ...[
+          const SizedBox(height: 12),
+          const InfoBanner(
+            'Lembur diajukan oleh Mandor / BRM-5 ke atas. Lembur yang '
+            'diajukan untuk Anda tampil di sini.',
+          ),
+        ],
+        const SectionHeader('Riwayat Pengajuan'),
+        if (m.items.isEmpty)
+          const EmptyView('Belum ada lembur di bulan ini.'),
+        for (final b in m.items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OvertimeBatchCard(
+              batch: b,
+              onTap: b.batchId == null ? null : () => _openBatch(b),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _summary(OvertimeMonth m) {
-    String num2(num v) => v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+    final pay = m.estimatedPay;
     return AppCard(
       child: Column(
         children: [
@@ -109,8 +176,11 @@ class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Total lembur bulan ini', style: AppText.small),
-                    Text('${num2(m.totalHours)} jam', style: AppText.display(28)),
-                    Text('${m.count} kali · Lembur reguler', style: AppText.small),
+                    Text(otHours(m.totalHours), style: AppText.display(28)),
+                    Text(
+                      '${m.count} kali · ${m.typeLabel}',
+                      style: AppText.small,
+                    ),
                   ],
                 ),
               ),
@@ -119,11 +189,27 @@ class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _miniStat('Maks. per hari', '${num2(m.maxHoursPerDay)} jam')),
+              Expanded(
+                child: OvertimeMiniStat(
+                  'Maks. per hari',
+                  otHours(m.maxHoursPerDay),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _miniStat('Maks. per minggu', '${num2(m.maxHoursPerWeek)} jam')),
+              Expanded(
+                child: OvertimeMiniStat(
+                  'Maks. per minggu',
+                  otHours(m.maxHoursPerWeek),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _miniStat('Upah lembur', Fmt.rupiah(m.estimatedPay), AppColors.primary)),
+              Expanded(
+                child: OvertimeMiniStat(
+                  'Upah lembur',
+                  pay == null ? '-' : Fmt.rupiah(pay),
+                  color: AppColors.primary,
+                ),
+              ),
             ],
           ),
         ],
@@ -131,81 +217,70 @@ class _OvertimeScreenState extends ConsumerState<OvertimeScreen> {
     );
   }
 
-  Widget _miniStat(String label, String value, [Color color = AppColors.text]) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(12)),
-    child: Column(
+  Widget _proposals(SubordinateProposals p) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 4),
-        FittedBox(child: Text(value, style: AppText.custom(14, FontWeight.w700, color))),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Usulan lembur dari bawahan', style: AppText.small),
+              Text(otHours(p.totalHours), style: AppText.display(28)),
+              Text(
+                '${p.proposalCount} usulan · ${p.peopleCount} orang · '
+                'dari ${p.submitterCount} pengaju',
+                style: AppText.small,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OvertimeMiniStat(
+                      'Menunggu',
+                      '${p.pending} usulan',
+                      color: AppColors.orange,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OvertimeMiniStat(
+                      'Disetujui',
+                      '${p.approved + p.partial} usulan',
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OvertimeMiniStat(
+                      'Ditolak',
+                      '${p.rejected} usulan',
+                      color: AppColors.red,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Persetujuan usulan dilakukan di menu Persetujuan.',
+          style: AppText.caption,
+        ),
+        const SectionHeader('Usulan dari Bawahan'),
+        if (p.items.isEmpty)
+          const EmptyView('Belum ada usulan lembur dari bawahan.'),
+        for (final b in p.items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OvertimeBatchCard(
+              batch: b,
+              showSubmitter: true,
+              onTap: () => _openBatch(b),
+            ),
+          ),
       ],
-    ),
-  );
-}
-
-/// Kartu satu catatan lembur.
-class _EntryCard extends StatelessWidget {
-  const _EntryCard({required this.entry});
-
-  final OvertimeEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final (statusText, statusTone) = switch (entry.status) {
-      'pending' => ('Menunggu', Tone.orange),
-      'rejected' => ('Ditolak', Tone.red),
-      _ => (null, Tone.green), // disetujui: tidak perlu badge
-    };
-
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: AppColors.orangeSoft, borderRadius: BorderRadius.circular(10)),
-            child: Column(
-              children: [
-                Text('${entry.date.day}', style: AppText.custom(17, FontWeight.w700, AppColors.orange)),
-                Text(
-                  Fmt.weekdayShort(entry.date).toUpperCase(),
-                  style: AppText.custom(9, FontWeight.w600, AppColors.orange),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(entry.timeRange, style: AppText.custom(15, FontWeight.w700))),
-                    Text(entry.hoursLabel, style: AppText.custom(14, FontWeight.w700, AppColors.orange)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(entry.description, style: AppText.small),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    StatusPill(entry.type, tone: Tone.indigo),
-                    StatusPill(entry.sourceLabel, tone: Tone.neutral),
-                    if (statusText != null) StatusPill(statusText, tone: statusTone),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -5,7 +5,7 @@ final profileRoutes = <MockRoute>[
   MockRoute('GET', '/mobile/profile', _profile),
 ];
 
-/// GET /mobile/profile — data diri karyawan (hanya baca, dikelola Admin SDM).
+/// GET /mobile/profile — data diri karyawan (hanya baca, dikelola Superadmin).
 MockResponse _profile(MockRequest r) {
   final user = r.user;
   final female = ['Siti Rahmawati', 'Dewi Lestari'].contains(user.name);

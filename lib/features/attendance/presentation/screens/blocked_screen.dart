@@ -44,19 +44,19 @@ class BlockedScreen extends ConsumerWidget {
         ],
       ),
       banner: InfoBanner(
-        'Jika menurut Anda deteksi ini salah, hubungi Admin SDM. '
-        'Absen hari ini dapat dikoreksi manual oleh Admin SDM.',
+        'Jika menurut Anda deteksi ini salah, hubungi Superadmin. '
+        'Absen hari ini dapat dikoreksi manual oleh Superadmin.',
         color: AppColors.red,
         background: AppColors.redSoft,
       ),
       buttons: [
         AppButton(label: 'Kembali ke Beranda', onPressed: () => context.go('/home')),
         AppButton(
-          label: 'Hubungi Admin SDM',
+          label: 'Hubungi Superadmin',
           kind: ButtonKind.soft,
           onPressed: () => showMessage(
             context,
-            'Silakan hubungi Admin SDM di kantor kebun untuk koreksi absen.',
+            'Silakan hubungi Superadmin untuk koreksi absen.',
             type: ToastType.info,
           ),
         ),

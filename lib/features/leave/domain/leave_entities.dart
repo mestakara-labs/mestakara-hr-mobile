@@ -1,35 +1,35 @@
-/// Entity fitur izin & cuti (lapisan domain, Dart murni).
+/// Entity fitur izin (lapisan domain, Dart murni).
+///
+/// Pengajuan cuti dihapus dari aplikasi (desain 28 Nov 2026): Karyawan
+/// Casual tidak punya hak cuti. Data cuti lama dari server tetap bisa
+/// tampil di riwayat dan persetujuan (kind 'leave').
 ///
 /// Parsing JSON ada di data/leave_mapper.dart (LeaveRequest: di
 /// lib/shared/data/leave_request_mapper.dart); teks tampilan (judul,
 /// periode, warna status) ada di lib/shared/labels/leave_request_labels.dart.
 library;
 
-/// Ringkasan izin & cuti (GET /mobile/leave-summary, LEAVE-01).
+/// Ringkasan izin (GET /mobile/leave-summary, LEAVE-01).
 ///
 /// Karyawan Casual dibayar per hari kerja dan TIDAK punya saldo/hak cuti
-/// (keputusan pemilik 18 Nov 2026). Yang ditampilkan hanya akumulasinya.
+/// (keputusan pemilik 18 Nov 2026). Yang ditampilkan hanya akumulasi izin.
 class LeaveSummary {
   const LeaveSummary({
     required this.year,
-    required this.leaveDaysUsed,
     required this.permitDaysUsed,
     required this.pendingDays,
     required this.byType,
     required this.permitsThisMonth,
-    required this.minNoticeDays,
   });
 
   final int year;
-  final int leaveDaysUsed; // hari cuti tahun ini
   final int permitDaysUsed; // hari izin tahun ini
   final int pendingDays; // hari yang masih menunggu persetujuan
   final List<LeaveTypeTotal> byType; // akumulasi tahun ini per jenis
   final int permitsThisMonth; // jumlah izin bulan ini
-  final int minNoticeDays; // batas minimal pengajuan cuti, mis. 3 (H-3)
 }
 
-/// Akumulasi satu jenis izin/cuti dalam setahun, mis. "Sakit · 2 hari".
+/// Akumulasi satu jenis izin dalam setahun, mis. "Sakit · 2 hari".
 class LeaveTypeTotal {
   const LeaveTypeTotal({required this.name, required this.days, this.hours = 0});
 
@@ -40,7 +40,7 @@ class LeaveTypeTotal {
 
 /// Jenis izin/cuti aktif dari server (GET /mobile/leave-types).
 ///
-/// Daftar ini diatur Admin SDM di web (menu Jenis Izin & Cuti), jadi
+/// Daftar ini diatur Superadmin di web (menu Jenis Izin & Cuti), jadi
 /// aplikasi tidak lagi menyimpan pilihan tetap.
 class LeaveType {
   const LeaveType({
@@ -106,8 +106,6 @@ class LeaveRequest {
     this.decidedBy,
     this.decidedAt,
     this.rejectReason,
-    this.substituteName,
-    this.phone,
     this.attachmentName,
     this.stage,
   });
@@ -130,15 +128,13 @@ class LeaveRequest {
   final String? decidedBy;
   final DateTime? decidedAt;
   final String? rejectReason;
-  final String? substituteName;
-  final String? phone;
   final String? attachmentName;
 
   /// Status rinci dari server: pending_supervisor | pending_hr | approved |
   /// rejected | cancelled. null bila server tidak mengirim.
   final String? stage;
 
-  /// Sudah disetujui atasan, menunggu verifikasi Admin SDM.
+  /// Sudah disetujui atasan, menunggu persetujuan akhir Superadmin.
   bool get isWaitingHr => stage == 'pending_hr';
 
   bool get isLeave => kind == 'leave';
@@ -147,20 +143,7 @@ class LeaveRequest {
   bool get isPending => status == 'pending';
 }
 
-/// Calon pengganti selama cuti (rekan satu kelompok kerja).
-class Substitute {
-  const Substitute({
-    required this.id,
-    required this.name,
-    required this.position,
-  });
-
-  final String id;
-  final String name;
-  final String position; // mis. "Pemetik Teh · Kebun Kertamanah"
-}
-
-/// Isian form pengajuan izin/cuti yang akan dikirim.
+/// Isian form pengajuan izin yang akan dikirim.
 class LeaveSubmission {
   const LeaveSubmission({
     required this.leaveType,
@@ -169,8 +152,6 @@ class LeaveSubmission {
     required this.reason,
     this.startTime,
     this.endTime,
-    this.substituteId,
-    this.phone,
     this.attachmentBytes,
     this.attachmentName,
   });
@@ -181,14 +162,11 @@ class LeaveSubmission {
   final String reason;
   final String? startTime; // '08:00', hanya jenis per jam
   final String? endTime;
-  final String? substituteId;
-  final String? phone;
   final List<int>? attachmentBytes;
   final String? attachmentName;
 
-  String get kind => leaveType.group; // 'leave' (cuti) | 'permit' (izin)
+  String get kind => leaveType.group; // 'permit' (izin)
   String get type => leaveType.name;
-  bool get isLeave => leaveType.isLeave;
 
   /// false = izin per jam (ditentukan satuan jenisnya, bukan pilihan pengguna).
   bool get allDay => !leaveType.isHourly;

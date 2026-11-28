@@ -2,7 +2,7 @@
 ///
 /// Lokasi di HP hanya pratinjau; server yang memutuskan absen valid atau
 /// tidak. Karena itu absen di luar area TETAP boleh dikirim (ditandai
-/// "di luar area" dan ditinjau Admin SDM).
+/// "di luar area" dan ditinjau Superadmin).
 library;
 
 /// Tahap layar absen.

@@ -9,6 +9,7 @@ class Capabilities {
     required this.canClockForSubordinates,
     required this.canApprove,
     required this.canSelfService,
+    this.canSubmitOvertime = false,
   });
 
   /// Absen untuk diri sendiri (Karyawan Casual).
@@ -20,8 +21,13 @@ class Capabilities {
   /// Menyetujui pengajuan bawahan (tahap 2).
   final bool canApprove;
 
-  /// Layanan mandiri: upah, lembur, izin & cuti, dinas luar (tahap 2).
+  /// Layanan mandiri: upah, lembur, izin, dinas luar (tahap 2).
   final bool canSelfService;
+
+  /// Mengajukan lembur untuk diri sendiri & bawahan: jabatan Mandor atau
+  /// BRM-5 ke atas, semua status kepegawaian (desain 28 Nov 2026).
+  /// Karyawan lain hanya melihat lembur yang diajukan untuknya.
+  final bool canSubmitOvertime;
 
   /// Tidak punya fitur absen sama sekali (HOME-04).
   bool get hasNoAttendance => !canClockSelf && !canClockForSubordinates;

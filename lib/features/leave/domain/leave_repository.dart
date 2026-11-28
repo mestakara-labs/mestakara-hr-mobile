@@ -1,21 +1,19 @@
 import '../../../core/domain/result.dart';
 import 'leave_entities.dart';
 
-/// Kontrak data izin & cuti. Implementasi: data/leave_repository_impl.dart.
+/// Kontrak data izin. Implementasi: data/leave_repository_impl.dart.
 ///
 /// Semua method mengembalikan [Result]; tidak ada exception yang keluar.
 abstract interface class LeaveRepository {
   /// GET /mobile/leave-summary
   Future<Result<LeaveSummary>> summary();
 
-  /// GET /mobile/leave-types — jenis izin & cuti yang aktif.
+  /// GET /mobile/leave-types — jenis izin yang aktif (server juga bisa
+  /// mengirim jenis cuti; aplikasi hanya memakai grup 'permit').
   Future<Result<List<LeaveType>>> types();
 
   /// GET /mobile/leave-requests — riwayat pengajuan milik sendiri.
   Future<Result<List<LeaveRequest>>> requests();
-
-  /// GET /mobile/leave-substitutes — rekan yang bisa menjadi pengganti.
-  Future<Result<List<Substitute>>> substitutes();
 
   /// POST /mobile/leave-requests
   Future<Result<void>> submit(LeaveSubmission submission);

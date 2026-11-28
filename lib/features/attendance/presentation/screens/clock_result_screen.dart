@@ -71,13 +71,13 @@ class ClockResultScreen extends ConsumerWidget {
       SendStatus.sent => o.isClockIn && o.checkoutWindow != null
           ? 'Absen pulang dibuka dan ditutup pada jendela ${o.checkoutWindow} WIB.'
           : o.isFieldDuty
-              ? 'Absen dinas luar menunggu persetujuan atasan dan ditinjau Admin SDM.'
+              ? 'Absen dinas luar menunggu persetujuan atasan dan ditinjau Superadmin.'
               : 'Terima kasih. Absen Anda sudah tercatat.',
       SendStatus.waiting =>
         'Absen tersimpan aman di HP dan dikirim otomatis saat sinyal kembali. '
             'Jangan hapus aplikasi sebelum absen terkirim.',
       SendStatus.rejected =>
-        'Absen tidak dicatat server. Hubungi Admin SDM untuk koreksi bila perlu.',
+        'Absen tidak dicatat server. Hubungi Superadmin untuk koreksi bila perlu.',
     };
 
     return StatusHeroPage(

@@ -52,7 +52,7 @@ class PayslipsScreen extends ConsumerWidget {
                 ),
               const SizedBox(height: 16),
               InfoBanner(
-                'Slip upah muncul setelah Daftar Upah periode dikunci Admin SDM. '
+                'Slip upah muncul setelah Daftar Upah periode dikunci Superadmin. '
                 '${data.draftNote ?? ''}',
               ),
             ],

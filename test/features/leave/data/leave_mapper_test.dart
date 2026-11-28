@@ -11,34 +11,33 @@ void main() {
       'permit_days_used': 2,
       'pending_days': 3,
       'by_type': [
-        {'name': 'Cuti Tahunan', 'days': 4},
         {'name': 'Sakit', 'days': 2},
+        {'name': 'Datang Terlambat', 'days': 0, 'hours': 2},
       ],
       'permits_this_month': 1,
+      // Field cuti lama dari server diabaikan aplikasi.
       'min_notice_days': 3,
     });
-    expect(s.leaveDaysUsed, 4);
     expect(s.permitDaysUsed, 2);
     expect(s.pendingDays, 3);
     expect(s.byType.map((t) => '${t.name}:${t.days}:${t.hours}'), [
-      'Cuti Tahunan:4:0',
       'Sakit:2:0',
+      'Datang Terlambat:0:2',
     ]);
     expect(s.permitsThisMonth, 1);
-    expect(s.minNoticeDays, 3);
   });
 
   test('leaveSummaryFromJson tahan field kosong', () {
     final s = leaveSummaryFromJson({'year': 2026});
     expect(s.byType, isEmpty);
-    expect(s.leaveDaysUsed, 0);
+    expect(s.permitDaysUsed, 0);
   });
 
   test('leaveRequestFromJson membaca stage (pending_hr)', () {
     final r = leaveRequestFromJson({
       'id': 'uuid-1',
-      'kind': 'leave',
-      'type': 'Cuti Tahunan',
+      'kind': 'permit',
+      'type': 'Keperluan Keluarga',
       'start_date': '2026-11-23',
       'end_date': '2026-11-24',
       'status': 'pending',

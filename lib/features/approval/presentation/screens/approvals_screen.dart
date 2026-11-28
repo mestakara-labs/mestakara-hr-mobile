@@ -17,6 +17,8 @@ import '../widgets/approval_widgets.dart';
 ///  - Ketuk kartu → detail (/approvals/{id}).
 ///  - "Setujui" → konfirmasi → keputusan dikirim.
 ///  - "Tolak" → layar alasan penolakan (/approvals/{id}/reject).
+///  - Lembur: kartu dikelompokkan per kiriman; "Setujui semua (n)"
+///    menyetujui seluruh karyawan kiriman itu sekaligus (decide-bulk).
 class ApprovalsScreen extends ConsumerStatefulWidget {
   const ApprovalsScreen({super.key});
 
@@ -53,12 +55,80 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       case Ok():
         showMessage(
           context,
-          'Disetujui. Diteruskan ke Admin SDM untuk verifikasi.',
+          'Disetujui. Diteruskan ke Superadmin untuk persetujuan akhir.',
         );
       case Err(:final failure):
         showMessage(context, failure.message, error: true);
     }
   }
+
+  Future<void> _approveBatch(List<ApprovalItem> items) async {
+    final ot = items.first.overtime!;
+    final ok = await showConfirmDialog(
+      context,
+      icon: Icons.task_alt_rounded,
+      tone: DialogTone.success,
+      title: 'Setujui semua lembur kiriman ini?',
+      message:
+          'Diajukan ${ot.submittedByName}\n'
+          '${items.map((i) => i.employeeName).join(', ')}',
+      confirmLabel: 'Setujui ${items.length} karyawan',
+    );
+    if (!ok) return;
+    final result = await ref
+        .read(approvalActionsProvider)
+        .approveAll([for (final i in items) i.id]);
+    if (!mounted) return;
+    switch (result) {
+      case Ok(:final value) when value.failed.isEmpty:
+        showMessage(
+          context,
+          '${value.decided.length} lembur disetujui. Diteruskan ke Superadmin.',
+        );
+      case Ok(:final value):
+        showMessage(
+          context,
+          '${value.decided.length} disetujui, ${value.failed.length} gagal: '
+          '${value.failed.first}',
+          error: true,
+        );
+      case Err(:final failure):
+        showMessage(context, failure.message, error: true);
+    }
+  }
+
+  /// Item lembur menunggu yang satu kiriman dikumpulkan; yang lain tetap.
+  List<Object> _grouped(List<ApprovalItem> items) {
+    final out = <Object>[];
+    final batches = <String, List<ApprovalItem>>{};
+    for (final i in items) {
+      final ot = i.overtime;
+      if (ot == null || !i.request.isPending) {
+        out.add(i);
+        continue;
+      }
+      final group = batches[ot.batchId];
+      if (group == null) {
+        final list = [i];
+        batches[ot.batchId] = list;
+        out.add(list);
+      } else {
+        group.add(i);
+      }
+    }
+    // Kiriman berisi satu karyawan tampil sebagai kartu biasa.
+    return [for (final o in out) (o is List<ApprovalItem> && o.length == 1) ? o.first : o];
+  }
+
+  Widget _card(ApprovalItem item) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: _ApprovalCard(
+      item: item,
+      onTap: () => _open('/approvals/${item.id}'),
+      onReject: () => _open('/approvals/${item.id}/reject'),
+      onApprove: () => _approve(item),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -86,16 +156,15 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
             ),
             const SizedBox(height: 12),
             if (data.items.isEmpty) const EmptyView('Tidak ada pengajuan.'),
-            for (final item in data.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _ApprovalCard(
-                  item: item,
-                  onTap: () => _open('/approvals/${item.id}'),
-                  onReject: () => _open('/approvals/${item.id}/reject'),
-                  onApprove: () => _approve(item),
+            for (final entry in _grouped(data.items))
+              if (entry is ApprovalItem)
+                _card(entry)
+              else if (entry is List<ApprovalItem>)
+                _BatchGroup(
+                  items: entry,
+                  onApproveAll: () => _approveBatch(entry),
+                  cardBuilder: _card,
                 ),
-              ),
           ],
         ),
       ),
@@ -167,7 +236,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                   const SizedBox(width: 8),
                   mini('${s.rejectedThisMonth}', 'Ditolak bln ini'),
                   const SizedBox(width: 8),
-                  mini('${s.teamOnLeaveToday} orang', 'Tim cuti hari ini'),
+                  mini('${s.teamOnLeaveToday} orang', 'Tim izin hari ini'),
                 ],
               ),
             ],
@@ -248,6 +317,56 @@ class _ApprovalCard extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Kelompok lembur satu kiriman: judul + "Setujui semua (n)" + kartu tiap
+/// karyawan (tetap bisa diputuskan satu per satu).
+class _BatchGroup extends StatelessWidget {
+  const _BatchGroup({
+    required this.items,
+    required this.onApproveAll,
+    required this.cardBuilder,
+  });
+
+  final List<ApprovalItem> items;
+  final VoidCallback onApproveAll;
+  final Widget Function(ApprovalItem) cardBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final ot = items.first.overtime!;
+    final r = items.first.request;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Kiriman lembur ${ot.submittedByName}',
+            style: AppText.custom(14, FontWeight.w700),
+          ),
+          Text(
+            '${r.periodLabel} · ${items.length} dari ${ot.batchSize} karyawan menunggu',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: 10),
+          AppButton(
+            label: 'Setujui semua (${items.length})',
+            icon: Icons.done_all,
+            height: 44,
+            onPressed: onApproveAll,
+          ),
+          const SizedBox(height: 12),
+          for (final i in items) cardBuilder(i),
         ],
       ),
     );

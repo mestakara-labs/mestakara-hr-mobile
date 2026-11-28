@@ -31,11 +31,11 @@ List<HomeService> homeServices(Capabilities c) {
     if (!c.canClockSelf) HomeService.recorded,
     HomeService.pending,
     // Tahap 2
-    if (c.canSelfService) ...const [
-      HomeService.leave,
-      HomeService.overtime,
-      HomeService.payslips,
-    ],
+    if (c.canSelfService) HomeService.leave,
+    // Lembur: dilihat pemilik layanan mandiri (lembur yang diajukan
+    // untuknya) dan diajukan Mandor / BRM-5 ke atas.
+    if (c.canSelfService || c.canSubmitOvertime) HomeService.overtime,
+    if (c.canSelfService) HomeService.payslips,
     if (c.canApprove) HomeService.approvals,
   ];
   // "Profil & Akun" hanya bila masih ada tempat (maks 8 ikon, 2 baris).

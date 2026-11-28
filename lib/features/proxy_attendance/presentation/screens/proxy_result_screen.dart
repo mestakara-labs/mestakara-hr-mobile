@@ -32,7 +32,7 @@ class ProxyResultScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Yang ditolak tidak dicatat. Absen terlewat dikoreksi Admin SDM.', style: AppText.small),
+          Text('Yang ditolak tidak dicatat. Absen terlewat dikoreksi Superadmin.', style: AppText.small),
           const SizedBox(height: 10),
           AppButton(label: 'Selesai', onPressed: () => context.go('/home')),
         ],

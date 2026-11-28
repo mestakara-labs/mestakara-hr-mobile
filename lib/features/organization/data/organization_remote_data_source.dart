@@ -32,4 +32,13 @@ class OrganizationRemoteDataSource {
     });
     return assignmentHistoryFromJson(json);
   }
+
+  /// GET /mobile/organization (ikut disimpan di cache untuk offline).
+  Future<OrgChart> organization() async {
+    final json = await cachedFetch('organization', () async {
+      final res = await _dio.get('/mobile/organization');
+      return res.data['data'];
+    });
+    return orgChartFromJson(json);
+  }
 }

@@ -16,22 +16,19 @@ class _MockRepo extends Mock implements LeaveRepository {}
 
 const _summary = LeaveSummary(
   year: 2026,
-  leaveDaysUsed: 5,
   permitDaysUsed: 2,
   pendingDays: 3,
   byType: [
-    LeaveTypeTotal(name: 'Cuti Tahunan', days: 5),
     LeaveTypeTotal(name: 'Sakit', days: 2),
     LeaveTypeTotal(name: 'Datang Terlambat', days: 0, hours: 2),
   ],
   permitsThisMonth: 0,
-  minNoticeDays: 3,
 );
 
 LeaveRequest _request(String id, String status) => LeaveRequest(
   id: id,
-  kind: 'leave',
-  type: 'Cuti Tahunan',
+  kind: 'permit',
+  type: 'Keperluan Keluarga',
   startDate: DateTime(2026, 11, 11),
   endDate: DateTime(2026, 11, 13),
   allDay: true,
@@ -63,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('menampilkan akumulasi (bukan sisa cuti) dan riwayat', (
+  testWidgets('menampilkan akumulasi izin (tanpa cuti) dan riwayat', (
     tester,
   ) async {
     when(() => repo.summary()).thenAnswer((_) async => const Ok(_summary));
@@ -73,16 +70,16 @@ void main() {
 
     await pump(tester);
 
-    expect(find.text('Akumulasi Izin & Cuti 2026'), findsOneWidget);
+    expect(find.text('Izin'), findsOneWidget); // judul halaman
+    expect(find.text('Akumulasi Izin 2026'), findsOneWidget);
     expect(find.textContaining('Sisa'), findsNothing);
-    expect(find.text('5'), findsOneWidget);
-    expect(find.text('hari cuti'), findsOneWidget);
+    expect(find.textContaining('uti'), findsNothing); // tidak ada "Cuti"/"cuti"
     expect(find.text('2'), findsOneWidget);
     expect(find.text('hari izin'), findsOneWidget);
-    expect(find.text('5 hari'), findsOneWidget); // Cuti Tahunan
     expect(find.text('2 hari'), findsOneWidget); // Sakit
     expect(find.text('2 jam'), findsOneWidget); // Datang Terlambat
-    expect(find.text('Cuti Tahunan · 3 hari'), findsNWidgets(2));
+    expect(find.text('Ajukan Izin'), findsOneWidget);
+    expect(find.text('Izin Keperluan Keluarga · 3 hari'), findsNWidgets(2));
     expect(find.text('Disetujui'), findsWidgets);
   });
 
@@ -104,7 +101,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cuti Tahunan · 3 hari'), findsOneWidget);
+    expect(find.text('Izin Keperluan Keluarga · 3 hari'), findsOneWidget);
   });
 
   testWidgets('gagal memuat -> pesan Failure tampil', (tester) async {

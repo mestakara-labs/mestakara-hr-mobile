@@ -24,16 +24,13 @@ DioException _http(int status, String message) {
 
 const _summary = LeaveSummary(
   year: 2026,
-  leaveDaysUsed: 5,
   permitDaysUsed: 2,
   pendingDays: 3,
   byType: [
-    LeaveTypeTotal(name: 'Cuti Tahunan', days: 5),
     LeaveTypeTotal(name: 'Sakit', days: 2),
     LeaveTypeTotal(name: 'Datang Terlambat', days: 0, hours: 2),
   ],
   permitsThisMonth: 0,
-  minNoticeDays: 3,
 );
 
 const _sick = LeaveType(
@@ -69,7 +66,7 @@ void main() {
   test('summary berhasil -> Ok', () async {
     when(() => remote.summary()).thenAnswer((_) async => _summary);
     final r = await repo.summary();
-    expect(r.valueOrNull?.leaveDaysUsed, 5);
+    expect(r.valueOrNull?.permitDaysUsed, 2);
   });
 
   test('types berhasil -> Ok berisi jenis dari server', () async {
@@ -111,8 +108,8 @@ void main() {
   });
 
   test('data rusak -> UnexpectedFailure', () async {
-    when(() => remote.substitutes()).thenThrow(TypeError());
-    final r = await repo.substitutes();
+    when(() => remote.types()).thenThrow(TypeError());
+    final r = await repo.types();
     expect((r as Err).failure, isA<UnexpectedFailure>());
   });
 }

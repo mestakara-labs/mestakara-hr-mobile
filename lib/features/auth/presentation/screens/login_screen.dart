@@ -95,7 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 40),
                     Center(
                       child: Text(
-                        'Akun dibuat & kata sandi direset oleh Admin SDM. '
+                        'Akun dibuat & kata sandi direset oleh Superadmin. '
                         'Satu akun hanya untuk satu HP.',
                         textAlign: TextAlign.center,
                         style: AppText.caption,
@@ -191,7 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: [
               Expanded(child: Text('Kata Sandi', style: AppText.label)),
               Text(
-                'Lupa? Hubungi Admin SDM',
+                'Lupa? Hubungi Superadmin',
                 style: AppText.custom(12, FontWeight.w600, AppColors.primary),
               ),
             ],

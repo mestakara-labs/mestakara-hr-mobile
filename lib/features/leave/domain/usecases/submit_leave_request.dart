@@ -3,7 +3,7 @@ import '../../../../core/domain/result.dart';
 import '../leave_entities.dart';
 import '../leave_repository.dart';
 
-/// Mengirim pengajuan izin/cuti setelah lolos aturan form (LEAVE-02/03/04).
+/// Mengirim pengajuan izin setelah lolos aturan form (LEAVE-02/03/04).
 ///
 /// Dibuat sebagai use case (bukan langsung repository) karena ada aturan
 /// bisnis yang perlu diuji terpisah: validasi isian & hitung hari kerja.
@@ -36,7 +36,7 @@ String? validateLeaveSubmission(LeaveSubmission s) {
     return 'Rentang tanggal tidak berisi hari kerja.';
   }
   if (s.reason.trim().isEmpty) {
-    return t.isLeave ? 'Alasan cuti wajib diisi.' : 'Keterangan wajib diisi.';
+    return 'Keterangan wajib diisi.';
   }
   if (t.attachmentRequired(leaveDays(t, s.startDate, s.endDate)) &&
       !s.hasAttachment) {
@@ -44,20 +44,6 @@ String? validateLeaveSubmission(LeaveSubmission s) {
   }
   return null;
 }
-
-/// Peringatan cuti yang tidak memblokir pengiriman (LEAVE-08): server yang
-/// memutuskan. [today] = tanggal hari ini tanpa jam.
-///
-/// Tidak ada lagi cek "melebihi sisa cuti": Karyawan Casual tidak punya
-/// saldo cuti (keputusan pemilik 18 Nov 2026).
-List<String> leaveWarnings({
-  required LeaveSummary summary,
-  required DateTime start,
-  required DateTime today,
-}) => [
-  if (start.difference(today).inDays < summary.minNoticeDays)
-    'Pengajuan kurang dari H-${summary.minNoticeDays} sebelum tanggal mulai.',
-];
 
 /// Durasi dalam hari sesuai satuan jenis: 'workday' = Senin–Jumat,
 /// 'day' = hari kalender, 'hour' = 1 (izin per jam hanya satu tanggal).

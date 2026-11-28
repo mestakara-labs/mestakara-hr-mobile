@@ -34,6 +34,7 @@ class AuthRemoteDataSource {
         deviceName: await DeviceIdentity.deviceName(),
         platform: DeviceIdentity.platform(),
         osVersion: await DeviceIdentity.osVersion(),
+        appVersion: await DeviceIdentity.appVersion(),
       ),
     );
     return loginSessionFromJson(Map<String, dynamic>.from(res.data['data']));

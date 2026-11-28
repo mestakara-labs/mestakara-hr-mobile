@@ -10,10 +10,11 @@ import '../../../../shared/widgets/widgets.dart';
 import '../../domain/leave_entities.dart';
 import '../leave_providers.dart';
 
-/// Halaman Izin & Cuti (desain "Tahap Berikutnya / Izin & Cuti", LEAVE-01).
+/// Halaman Izin (desain page 05 "Izin · Karyawan", LEAVE-01).
 ///
-/// Alur: kartu akumulasi izin & cuti tahun ini → tombol Ajukan Izin / Ajukan Cuti → riwayat
-/// pengajuan dengan filter status. Pengajuan yang masih menunggu bisa
+/// Alur: kartu akumulasi izin tahun ini → tombol Ajukan Izin → riwayat
+/// pengajuan dengan filter status. Pengajuan cuti dihapus dari aplikasi
+/// (desain 28 Nov 2026): Karyawan Casual tidak punya hak cuti. Pengajuan yang masih menunggu bisa
 /// dibatalkan dengan menekan kartunya (LEAVE-06).
 class LeaveScreen extends ConsumerStatefulWidget {
   const LeaveScreen({super.key});
@@ -63,31 +64,16 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
     final requests = ref.watch(leaveRequestsProvider);
 
     return SubPage(
-      title: 'Izin & Cuti',
+      title: 'Izin',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AsyncView(value: summary, onRetry: _reload, builder: _summaryCard),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: 'Ajukan Izin',
-                  icon: Icons.description_outlined,
-                  kind: ButtonKind.soft,
-                  onPressed: () => _openForm('/leave/permit'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AppButton(
-                  label: 'Ajukan Cuti',
-                  icon: Icons.edit_calendar_outlined,
-                  onPressed: () => _openForm('/leave/annual'),
-                ),
-              ),
-            ],
+          AppButton(
+            label: 'Ajukan Izin',
+            icon: Icons.description_outlined,
+            onPressed: () => _openForm('/leave/permit'),
           ),
           const SectionHeader('Riwayat Pengajuan'),
           FilterPills<String>(
@@ -107,7 +93,7 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
     );
   }
 
-  /// Kartu akumulasi izin & cuti tahun ini. Bukan saldo: Karyawan Casual
+  /// Kartu akumulasi izin tahun ini. Bukan saldo: Karyawan Casual
   /// dibayar per hari kerja dan tidak punya hak cuti (keputusan pemilik
   /// 18 Nov 2026).
   Widget _summaryCard(LeaveSummary s) {
@@ -120,18 +106,12 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Akumulasi Izin & Cuti ${s.year}', style: white70),
+              Text('Akumulasi Izin ${s.year}', style: white70),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  _bigStat('${s.leaveDaysUsed}', 'hari cuti'),
-                  const SizedBox(width: 24),
-                  _bigStat('${s.permitDaysUsed}', 'hari izin'),
-                ],
-              ),
+              _bigStat('${s.permitDaysUsed}', 'hari izin'),
               const SizedBox(height: 12),
               if (s.byType.isEmpty)
-                Text('Belum ada izin atau cuti tahun ini.', style: white70)
+                Text('Belum ada izin tahun ini.', style: white70)
               else
                 for (final t in s.byType)
                   Padding(
@@ -246,7 +226,7 @@ class _RequestCard extends StatelessWidget {
     return switch (r.status) {
       'pending' =>
         'Diajukan ${Fmt.date(r.submittedAt).replaceAll(' ${r.submittedAt.year}', '')} · '
-            '${r.isWaitingHr ? 'Menunggu Admin SDM' : 'Menunggu atasan'} · '
+            '${r.isWaitingHr ? 'Menunggu Superadmin' : 'Menunggu atasan'} · '
             'ketuk untuk batalkan',
       'approved' =>
         'Disetujui ${r.decidedBy ?? ''}'

@@ -7,7 +7,7 @@ import '../profile_labels.dart';
 import '../profile_providers.dart';
 
 /// Layar "Data Diri" (desain Profil / Data Diri): 4 tab — Biodata,
-/// Pendidikan, Keluarga, Rekening. Hanya baca; perubahan lewat Admin SDM.
+/// Pendidikan, Keluarga, Rekening. Hanya baca; perubahan lewat Superadmin.
 class PersonalDataScreen extends ConsumerStatefulWidget {
   const PersonalDataScreen({super.key});
 
@@ -43,7 +43,7 @@ class _PersonalDataScreenState extends ConsumerState<PersonalDataScreen> {
                 },
                 const SizedBox(height: 16),
                 const InfoBanner(
-                  'Data dikelola oleh Admin SDM. Hubungi Admin SDM bila ada data yang tidak sesuai.',
+                  'Data dikelola oleh Superadmin. Hubungi Superadmin bila ada data yang tidak sesuai.',
                 ),
               ],
             ),

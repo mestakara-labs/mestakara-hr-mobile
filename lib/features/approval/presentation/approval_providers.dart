@@ -52,6 +52,18 @@ class ApprovalActions {
     return result;
   }
 
+  /// Setujui semua karyawan satu kiriman lembur sekaligus.
+  Future<Result<BulkDecisionResult>> approveAll(List<String> ids) async {
+    final result = await _ref.read(approvalRepositoryProvider).approveAll(ids);
+    if (result is Ok) {
+      _ref.invalidate(approvalsProvider);
+      for (final id in ids) {
+        _ref.invalidate(approvalDetailProvider(id));
+      }
+    }
+    return result;
+  }
+
   void _reload(String id) {
     _ref.invalidate(approvalsProvider);
     _ref.invalidate(approvalDetailProvider(id));

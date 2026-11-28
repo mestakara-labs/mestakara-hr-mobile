@@ -7,7 +7,7 @@ import '../domain/leave_entities.dart';
 import '../domain/leave_repository.dart';
 import 'leave_remote_data_source.dart';
 
-/// Rangkaian dependensi fitur izin & cuti (DI lewat Riverpod).
+/// Rangkaian dependensi fitur izin (DI lewat Riverpod).
 /// Di tes, ganti dengan `leaveRepositoryProvider.overrideWithValue(...)`.
 final leaveRemoteDataSourceProvider = Provider(
   (ref) => LeaveRemoteDataSource(ref.watch(dioProvider)),
@@ -30,9 +30,6 @@ class LeaveRepositoryImpl implements LeaveRepository {
 
   @override
   Future<Result<List<LeaveRequest>>> requests() => guard(_remote.requests);
-
-  @override
-  Future<Result<List<Substitute>>> substitutes() => guard(_remote.substitutes);
 
   @override
   Future<Result<void>> submit(LeaveSubmission submission) =>

@@ -103,7 +103,7 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Status pengajuan dapat dipantau di menu Izin & Cuti.',
+            'Status pengajuan dapat dipantau di menu Izin.',
             style: AppText.caption,
           ),
         ],
@@ -111,14 +111,12 @@ class _PermitRequestScreenState extends ConsumerState<PermitRequestScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const LeaveKindToggle(isLeave: false),
-          const SizedBox(height: 16),
           AsyncView(
             value: typesValue,
             onRetry: () => ref.invalidate(leaveTypesProvider),
             builder: (_) => type == null
                 ? const EmptyView(
-                    'Belum ada jenis izin yang aktif. Hubungi Admin SDM.',
+                    'Belum ada jenis izin yang aktif. Hubungi Superadmin.',
                   )
                 : _form(type),
           ),

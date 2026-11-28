@@ -1,12 +1,11 @@
 import '../../../core/formatters.dart';
 import '../domain/leave_entities.dart';
 
-/// JSON API → entity izin & cuti. Satu-satunya tempat nama kolom API dikenal
+/// JSON API → entity izin. Satu-satunya tempat nama kolom API dikenal
 /// (kecuali [LeaveRequest]: lihat lib/shared/data/leave_request_mapper.dart).
 
 LeaveSummary leaveSummaryFromJson(Map<String, dynamic> j) => LeaveSummary(
   year: j['year'] ?? DateTime.now().year,
-  leaveDaysUsed: j['leave_days_used'] ?? 0,
   permitDaysUsed: j['permit_days_used'] ?? 0,
   pendingDays: j['pending_days'] ?? 0,
   byType: [
@@ -18,7 +17,6 @@ LeaveSummary leaveSummaryFromJson(Map<String, dynamic> j) => LeaveSummary(
       ),
   ],
   permitsThisMonth: j['permits_this_month'] ?? 0,
-  minNoticeDays: j['min_notice_days'] ?? 3,
 );
 
 LeaveType leaveTypeFromJson(Map<String, dynamic> j) => LeaveType(
@@ -34,12 +32,6 @@ LeaveType leaveTypeFromJson(Map<String, dynamic> j) => LeaveType(
 // leaveRequestFromJson ada di lib/shared/data/leave_request_mapper.dart
 // karena dipakai bersama fitur persetujuan.
 
-Substitute substituteFromJson(Map<String, dynamic> j) => Substitute(
-  id: j['id'].toString(),
-  name: j['name'] ?? '',
-  position: j['position'] ?? '',
-);
-
 /// Isian form → field multipart POST /mobile/leave-requests (tanpa lampiran).
 Map<String, dynamic> leaveSubmissionToFields(LeaveSubmission s) => {
   'leave_type_id': s.leaveType.id,
@@ -51,6 +43,4 @@ Map<String, dynamic> leaveSubmissionToFields(LeaveSubmission s) => {
   'reason': s.reason,
   if (s.startTime != null) 'start_time': s.startTime,
   if (s.endTime != null) 'end_time': s.endTime,
-  if (s.substituteId != null) 'substitute_id': s.substituteId,
-  if (s.phone != null && s.phone!.isNotEmpty) 'phone': s.phone,
 };

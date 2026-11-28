@@ -30,10 +30,11 @@ class ApprovalSummary {
 }
 
 extension ApprovalSummaryBreakdown on ApprovalSummary {
-  /// "1 cuti, 1 izin, 1 lembur". Cuti & izin selalu ditulis; lembur dan
-  /// dinas luar hanya bila ada.
+  /// "1 izin, 1 lembur". Izin selalu ditulis; cuti (data lama dari server),
+  /// lembur, dan dinas luar hanya bila ada. Pengajuan cuti sudah dihapus
+  /// dari aplikasi (desain 28 Nov 2026).
   String get breakdown => [
-    '$pendingLeave cuti',
+    if (pendingLeave > 0) '$pendingLeave cuti',
     '$pendingPermit izin',
     if (pendingOvertime > 0) '$pendingOvertime lembur',
     if (pendingFieldDuty > 0) '$pendingFieldDuty dinas luar',
@@ -64,6 +65,45 @@ class TeamDay {
   bool get isTight => total - present > 1;
 }
 
+/// Info lembur pada pengajuan persetujuan (request.overtime). Lembur
+/// diputuskan atasan LANGSUNG pengaju; satu kiriman ([batchId]) bisa berisi
+/// beberapa karyawan, masing-masing satu pengajuan.
+class ApprovalOvertime {
+  const ApprovalOvertime({
+    required this.batchId,
+    required this.batchSize,
+    required this.submittedByName,
+    required this.type,
+    this.approvedStartTime,
+    this.approvedEndTime,
+    this.approvedMinutes,
+    this.approvedDescription,
+    this.isAdjusted = false,
+    this.adjustmentReason,
+  });
+
+  final String batchId;
+  final int batchSize;
+  final String submittedByName;
+  final String type; // "Reguler" | "Lembur DW"
+  final String? approvedStartTime;
+  final String? approvedEndTime;
+  final int? approvedMinutes;
+  final String? approvedDescription;
+  final bool isAdjusted;
+  final String? adjustmentReason;
+}
+
+/// Hasil keputusan sekaligus (POST /mobile/approvals/decide-bulk).
+class BulkDecisionResult {
+  const BulkDecisionResult({required this.decided, required this.failed});
+
+  final List<String> decided;
+
+  /// Pesan per pengajuan yang gagal (mis. sudah diputuskan).
+  final List<String> failed;
+}
+
 /// Satu pengajuan bawahan yang menunggu / sudah diputuskan atasan.
 ///
 /// Isi pengajuannya memakai [LeaveRequest] (fitur izin & cuti) agar
@@ -78,10 +118,9 @@ class ApprovalItem {
     required this.request,
     this.attachmentSize,
     this.teamWarning,
-    this.balanceBefore,
-    this.balanceAfter,
     this.teamDays = const [],
     this.teamNote,
+    this.overtime,
   });
 
   final String id;
@@ -92,10 +131,11 @@ class ApprovalItem {
   final LeaveRequest request;
   final String? attachmentSize; // mis. "240 KB"
   final String? teamWarning; // mis. "1 anggota tim juga cuti pada 12 Nov"
-  final int? balanceBefore; // sisa cuti saat ini (khusus cuti tahunan)
-  final int? balanceAfter; // sisa cuti jika disetujui
   final List<TeamDay> teamDays; // ketersediaan tim pada tanggal pengajuan
   final String? teamNote;
+
+  /// Hanya untuk lembur; null untuk izin & lainnya.
+  final ApprovalOvertime? overtime;
 }
 
 /// Pilihan cepat alasan penolakan (APPR-04).

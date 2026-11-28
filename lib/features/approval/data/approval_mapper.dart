@@ -28,6 +28,32 @@ TeamDay teamDayFromJson(Map<String, dynamic> j) => TeamDay(
   total: j['total'] ?? 0,
 );
 
+ApprovalOvertime? approvalOvertimeFromJson(Object? j) {
+  if (j is! Map) return null;
+  final by = j['submitted_by'];
+  return ApprovalOvertime(
+    batchId: j['batch_id'].toString(),
+    batchSize: j['batch_size'] ?? 1,
+    submittedByName: by is Map ? (by['name'] ?? '') : '',
+    type: j['type'] ?? 'Reguler',
+    approvedStartTime: j['approved_start_time'],
+    approvedEndTime: j['approved_end_time'],
+    approvedMinutes: j['approved_minutes'],
+    approvedDescription: j['approved_description'],
+    isAdjusted: j['is_adjusted'] == true,
+    adjustmentReason: j['adjustment_reason'],
+  );
+}
+
+BulkDecisionResult bulkDecisionFromJson(Map<String, dynamic> j) =>
+    BulkDecisionResult(
+      decided: [for (final id in (j['decided'] as List? ?? const [])) '$id'],
+      failed: [
+        for (final f in (j['failed'] as List? ?? const []))
+          (f is Map ? f['message'] : null)?.toString() ?? 'Gagal diproses.',
+      ],
+    );
+
 ApprovalItem approvalItemFromJson(Map<String, dynamic> j) {
   final employee = j['employee'] as Map<String, dynamic>? ?? {};
   return ApprovalItem(
@@ -39,11 +65,10 @@ ApprovalItem approvalItemFromJson(Map<String, dynamic> j) {
     request: leaveRequestFromJson(j['request']),
     attachmentSize: j['attachment_size'],
     teamWarning: j['team_warning'],
-    balanceBefore: j['leave_balance_before'],
-    balanceAfter: j['leave_balance_after'],
     teamDays: (j['team_availability'] as List? ?? [])
         .map((e) => teamDayFromJson(e))
         .toList(),
     teamNote: j['team_note'],
+    overtime: approvalOvertimeFromJson((j['request'] as Map?)?['overtime']),
   );
 }

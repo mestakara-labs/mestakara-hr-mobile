@@ -12,4 +12,7 @@ abstract interface class OrganizationRepository {
 
   /// GET /mobile/assignment-history
   Future<Result<AssignmentHistory>> assignmentHistory();
+
+  /// GET /mobile/organization — atasan berjenjang & bawahan langsung.
+  Future<Result<OrgChart>> organization();
 }

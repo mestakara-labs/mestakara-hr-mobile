@@ -52,6 +52,7 @@ class MockDb {
       canClockForSubordinates: true,
       canApprove: true,
       canSelfService: true,
+      canSubmitOvertime: true,
     ),
     MockUser(
       id: '103',
@@ -69,6 +70,7 @@ class MockDb {
       canClockForSubordinates: true,
       canApprove: true,
       canSelfService: false,
+      canSubmitOvertime: true,
     ),
     MockUser(
       id: '104',
@@ -148,6 +150,7 @@ class MockUser {
     required this.canClockForSubordinates,
     required this.canApprove,
     required this.canSelfService,
+    this.canSubmitOvertime = false,
   });
 
   final String id;
@@ -165,6 +168,9 @@ class MockUser {
   final bool canClockForSubordinates;
   final bool canApprove;
   final bool canSelfService;
+
+  /// Jabatan Mandor / BRM-5 ke atas (MobileCapabilities::canSubmitOvertime).
+  final bool canSubmitOvertime;
 
   /// Bentuk JSON sama dengan yang diharapkan dari GET /mobile/me.
   Map<String, dynamic> toJson() {
@@ -192,6 +198,7 @@ class MockUser {
         'can_clock_for_subordinates': canClockForSubordinates,
         'can_approve': canApprove,
         'can_self_service': canSelfService,
+        'can_submit_overtime': canSubmitOvertime,
       },
     };
   }

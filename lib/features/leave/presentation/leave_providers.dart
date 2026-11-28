@@ -5,14 +5,14 @@ import '../data/leave_repository_impl.dart';
 import '../domain/leave_entities.dart';
 import '../domain/usecases/submit_leave_request.dart';
 
-/// State layar izin & cuti. Kegagalan muncul sebagai AsyncValue.error
+/// State layar izin. Kegagalan muncul sebagai AsyncValue.error
 /// berisi Failure (ditampilkan oleh AsyncView).
 
 final leaveSummaryProvider = FutureProvider.autoDispose(
   (ref) async => (await ref.watch(leaveRepositoryProvider).summary()).valueOrThrow,
 );
 
-/// Jenis izin & cuti aktif dari server (dipakai kedua form pengajuan).
+/// Jenis izin & cuti aktif dari server (form izin memakai grup 'permit').
 final leaveTypesProvider = FutureProvider.autoDispose(
   (ref) async => (await ref.watch(leaveRepositoryProvider).types()).valueOrThrow,
 );
@@ -21,12 +21,7 @@ final leaveRequestsProvider = FutureProvider.autoDispose(
   (ref) async => (await ref.watch(leaveRepositoryProvider).requests()).valueOrThrow,
 );
 
-final substitutesProvider = FutureProvider.autoDispose(
-  (ref) async =>
-      (await ref.watch(leaveRepositoryProvider).substitutes()).valueOrThrow,
-);
-
-/// Aksi izin & cuti. Setelah berhasil, data layar dimuat ulang otomatis.
+/// Aksi izin. Setelah berhasil, data layar dimuat ulang otomatis.
 final leaveActionsProvider = Provider(LeaveActions.new);
 
 class LeaveActions {

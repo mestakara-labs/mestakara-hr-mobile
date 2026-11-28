@@ -42,4 +42,8 @@ class ApprovalRepositoryImpl implements ApprovalRepository {
   }) => guard(
     () => _remote.decide(id, decision: 'reject', reason: reason, note: note),
   );
+
+  @override
+  Future<Result<BulkDecisionResult>> approveAll(List<String> ids) =>
+      guard(() => _remote.decideBulk(ids, decision: 'approve'));
 }

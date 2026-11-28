@@ -40,4 +40,19 @@ class ApprovalRemoteDataSource {
       data: {'decision': decision, 'reason': reason, 'note': note},
     );
   }
+
+  /// POST /mobile/approvals/decide-bulk — mis. semua karyawan satu kiriman
+  /// lembur. Yang gagal dilaporkan per id, sisanya tetap diproses.
+  Future<BulkDecisionResult> decideBulk(
+    List<String> ids, {
+    required String decision,
+    String? reason,
+    String? note,
+  }) async {
+    final res = await _dio.post(
+      '/mobile/approvals/decide-bulk',
+      data: {'ids': ids, 'decision': decision, 'reason': reason, 'note': note},
+    );
+    return bulkDecisionFromJson(res.data['data']);
+  }
 }

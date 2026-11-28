@@ -87,7 +87,7 @@ class Api {
 
 /// Menambah header `X-Pending-Events: <jumlah absen belum terkirim di HP>`
 /// di SETIAP request (termasuk login & refresh). Server menyimpannya agar
-/// Admin SDM di web bisa melihat "absen tertunda di HP".
+/// Superadmin di web bisa melihat "absen tertunda di HP".
 ///
 /// Bila antrean tidak terbaca (mis. database belum siap), header tidak
 /// dikirim — request tidak boleh gagal karena header ini.

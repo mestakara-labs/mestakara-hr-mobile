@@ -1,59 +1,11 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/formatters.dart';
 import '../../../../shared/widgets/widgets.dart';
 
-/// Widget kecil yang dipakai bersama oleh layar Pengajuan Izin & Pengajuan Cuti.
-
-/// Tombol geser "Izin | Cuti" di atas form.
-class LeaveKindToggle extends StatelessWidget {
-  const LeaveKindToggle({super.key, required this.isLeave});
-
-  /// true = sedang di form cuti.
-  final bool isLeave;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget tab(String label, bool selected, String route) => Expanded(
-      child: GestureDetector(
-        onTap: selected ? null : () => context.pushReplacement(route),
-        child: Container(
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            label,
-            style: AppText.custom(
-              14,
-              FontWeight.w700,
-              selected ? AppColors.primary : AppColors.textSubtle,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSunken,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          tab('Izin', !isLeave, '/leave/permit'),
-          tab('Cuti', isLeave, '/leave/annual'),
-        ],
-      ),
-    );
-  }
-}
+/// Widget kecil untuk form Pengajuan Izin.
 
 /// Label kolom form, mis. "Jenis Izin *".
 class FieldLabel extends StatelessWidget {
@@ -232,7 +184,7 @@ class AttachmentField extends StatelessWidget {
   }
 }
 
-/// Kartu "Alur Persetujuan": 1. atasan → 2. Admin SDM (LEAVE-05).
+/// Kartu "Alur Persetujuan": 1. atasan → 2. Superadmin (LEAVE-05).
 class ApprovalFlowCard extends StatelessWidget {
   const ApprovalFlowCard({super.key, required this.supervisorName});
 
@@ -255,8 +207,8 @@ class ApprovalFlowCard extends StatelessWidget {
           const SizedBox(height: 10),
           const FlowStep(
             number: 2,
-            title: 'Admin SDM',
-            subtitle: 'Verifikasi & pencatatan',
+            title: 'Superadmin SDM',
+            subtitle: 'Persetujuan akhir',
           ),
         ],
       ),

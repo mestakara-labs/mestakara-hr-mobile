@@ -124,7 +124,7 @@ void main() {
     await pump(tester);
 
     expect(
-      find.text('Belum ada jenis izin yang aktif. Hubungi Admin SDM.'),
+      find.text('Belum ada jenis izin yang aktif. Hubungi Superadmin.'),
       findsOneWidget,
     );
   });

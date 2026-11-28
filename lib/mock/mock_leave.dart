@@ -3,32 +3,30 @@ import 'mock_approval.dart';
 import 'mock_db.dart';
 import 'mock_server.dart';
 
-/// Endpoint mockup: izin dan cuti (tahap 2, PRD 4.13).
+/// Endpoint mockup: izin (tahap 2, PRD 4.13). Pengajuan cuti dihapus dari
+/// aplikasi (desain 28 Nov 2026).
 final leaveRoutes = [
   MockRoute('GET', '/mobile/leave-summary', _summary),
   MockRoute('GET', '/mobile/leave-types', _types),
   MockRoute('GET', '/mobile/leave-requests', _list),
   MockRoute('POST', '/mobile/leave-requests', _create),
   MockRoute('POST', '/mobile/leave-requests/{id}/cancel', _cancel),
-  MockRoute('GET', '/mobile/leave-substitutes', _substitutes),
 ];
 
-/// Semua pengajuan izin/cuti. Map yang sama juga dipakai di
+/// Semua pengajuan izin. Map yang sama juga dipakai di
 /// mock_approval.dart, jadi keputusan atasan langsung terlihat di sini.
 final mockLeaveRequests = <Map<String, dynamic>>[
   leaveRequest(
     'L1',
     userId: '101',
-    kind: 'leave',
-    type: 'Cuti Tahunan',
+    kind: 'permit',
+    type: 'Keperluan Keluarga',
     start: '2026-11-11',
     end: '2026-11-13',
     days: 3,
     status: 'pending',
     submittedAt: '2026-11-04T14:20:00+07:00',
     reason: 'Menghadiri acara pernikahan saudara di Yogyakarta.',
-    substitute: 'Rina Marlina',
-    phone: '0812-2045-4387',
   ),
   leaveRequest(
     'L2',
@@ -64,11 +62,14 @@ final mockLeaveRequests = <Map<String, dynamic>>[
   leaveRequest(
     'L4',
     userId: '101',
-    kind: 'leave',
-    type: 'Cuti Tahunan',
+    kind: 'permit',
+    type: 'Pulang Cepat',
     start: '2026-09-02',
-    end: '2026-09-03',
-    days: 2,
+    end: '2026-09-02',
+    allDay: false,
+    startTime: '12:00',
+    endTime: '14:00',
+    hours: 2,
     status: 'rejected',
     submittedAt: '2026-08-28T09:00:00+07:00',
     reason: 'Acara keluarga.',
@@ -94,8 +95,6 @@ Map<String, dynamic> leaveRequest(
   int hours = 0,
   String? startTime,
   String? endTime,
-  String? substitute,
-  String? phone,
   String? attachment,
   String? decidedBy,
   String? decidedAt,
@@ -115,11 +114,9 @@ Map<String, dynamic> leaveRequest(
   'reason': reason,
   'status': status,
   // Status rinci (server asli: pending_supervisor | pending_hr | ...).
-  // Mockup tidak meniru tahap Admin SDM: keputusan atasan langsung final.
+  // Mockup tidak meniru tahap Superadmin: keputusan atasan langsung final.
   'stage': status == 'pending' ? 'pending_supervisor' : status,
   'submitted_at': submittedAt,
-  'substitute_name': substitute,
-  'phone': phone,
   'attachment_name': attachment,
   'decided_by': decidedBy,
   'decided_at': decidedAt,
@@ -132,16 +129,15 @@ List<Map<String, dynamic>> _mine(MockUser u) =>
           (b['start_date'] as String).compareTo(a['start_date'] as String),
     );
 
-/// Jenis izin & cuti (meniru seed backend, Bagian F1). Diatur Admin SDM di
+/// Jenis izin (meniru seed backend, Bagian F1; jenis cuti tidak dipakai lagi). Diatur Superadmin di
 /// web; hanya yang aktif dikirim ke HP. TIDAK ada saldo / "potong saldo".
 final mockLeaveTypes = <Map<String, dynamic>>[
-  _type('lt-1', 'leave', 'Cuti Tahunan', 'C', 'workday', 'optional'),
   _type('lt-2', 'permit', 'Sakit', 'S', 'day', 'required_over_days', over: 1),
   _type('lt-3', 'permit', 'Keperluan Keluarga', 'I', 'day', 'optional'),
   _type('lt-4', 'permit', 'Datang Terlambat', 'K', 'hour', 'optional'),
   _type('lt-5', 'permit', 'Pulang Cepat', 'K', 'hour', 'optional'),
   _type('lt-6', 'permit', 'Keluar Kantor', 'K', 'hour', 'optional'),
-  _type('lt-7', 'leave', 'Cuti Melahirkan', 'C', 'day', 'required', active: false),
+  _type('lt-7', 'permit', 'Izin Khusus', 'I', 'day', 'required', active: false),
 ];
 
 Map<String, dynamic> _type(
@@ -196,7 +192,6 @@ MockResponse _summary(MockRequest r) {
 
   return MockResponse.ok({
     'year': now.year,
-    'leave_days_used': days(approved.where((x) => x['kind'] == 'leave')),
     'permit_days_used': days(approved.where((x) => x['kind'] == 'permit')),
     'pending_days': days(thisYear.where((x) => x['status'] == 'pending')),
     'by_type': [
@@ -211,7 +206,6 @@ MockResponse _summary(MockRequest r) {
               (x['start_date'] as String).startsWith(Fmt.apiMonth(now)),
         )
         .length,
-    'min_notice_days': 3,
   });
 }
 
@@ -220,7 +214,7 @@ MockResponse _list(MockRequest r) => MockResponse.ok(_mine(r.user));
 
 /// POST /mobile/leave-requests (multipart)
 /// Field: leave_type_id, kind, type (nama), start_date, end_date,
-/// all_day ('1'/'0'), start_time, end_time, reason, substitute_id, phone,
+/// all_day ('1'/'0'), start_time, end_time, reason,
 /// attachment (file). Jenis dicari dari leave_type_id (cadangan: nama).
 MockResponse _create(MockRequest r) {
   final user = r.user;
@@ -236,7 +230,7 @@ MockResponse _create(MockRequest r) {
       )
       .firstOrNull;
   if (type == null) {
-    throw MockResponse.error(422, 'Jenis izin/cuti tidak aktif.');
+    throw MockResponse.error(422, 'Jenis izin tidak aktif.');
   }
   final allDay = type['unit'] != 'hour';
 
@@ -266,11 +260,6 @@ MockResponse _create(MockRequest r) {
     hours = ((toMin(b['end_time']) - toMin(b['start_time'])) / 60).ceil();
   }
 
-  final substitute = _substituteList
-      .where((s) => s['id'] == b['substitute_id'])
-      .map((s) => s['name'])
-      .firstOrNull;
-
   final request = leaveRequest(
     'L${DateTime.now().millisecondsSinceEpoch}',
     userId: user.id,
@@ -286,8 +275,6 @@ MockResponse _create(MockRequest r) {
     status: 'pending',
     submittedAt: DateTime.now().toIso8601String(),
     reason: b['reason'],
-    substitute: substitute?.toString(),
-    phone: b['phone'],
     attachment: type['attachment_rule'] == 'none' ? null : b['attachment'],
   );
   mockLeaveRequests.add(request);
@@ -307,34 +294,10 @@ MockResponse _cancel(MockRequest r) {
   if (request['status'] != 'pending') {
     throw MockResponse.error(
       422,
-      'Pengajuan sudah diproses. Perubahan hanya lewat Admin SDM.',
+      'Pengajuan sudah diproses. Perubahan hanya lewat Superadmin.',
     );
   }
   request['status'] = 'cancelled';
   request['stage'] = 'cancelled';
   return MockResponse.ok(request);
-}
-
-final _substituteList = [
-  {
-    'id': 's1',
-    'name': 'Rina Marlina',
-    'position': 'Pemetik Teh · Kebun Kertamanah',
-  },
-  {
-    'id': 's2',
-    'name': 'Andi Saputra',
-    'position': 'Pemetik Teh · Kebun Kertamanah',
-  },
-  {
-    'id': 's3',
-    'name': 'Dedi Kurnia',
-    'position': 'Pemetik Teh · Kebun Kertamanah',
-  },
-];
-
-/// GET /mobile/leave-substitutes — rekan satu kelompok kerja.
-MockResponse _substitutes(MockRequest r) {
-  r.user;
-  return MockResponse.ok(_substituteList);
 }

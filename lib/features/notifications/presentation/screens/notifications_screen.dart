@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/domain/result.dart';
@@ -109,6 +110,11 @@ class _NotificationTile extends StatelessWidget {
     'period_lock' => (Icons.notifications_active_outlined, Tone.orange),
     'sync_success' => (Icons.cloud_done_outlined, Tone.green),
     'correction' => (Icons.edit_outlined, Tone.orange),
+    'payslip_published' => (Icons.receipt_long_outlined, Tone.green),
+    'approval_new' => (Icons.fact_check_outlined, Tone.blue),
+    'overtime_submitted' => (Icons.more_time, Tone.orange),
+    'request_approved' => (Icons.task_alt, Tone.green),
+    'request_rejected' => (Icons.highlight_off, Tone.red),
     _ => (Icons.notifications_none, Tone.neutral),
   };
 
@@ -119,7 +125,7 @@ class _NotificationTile extends StatelessWidget {
     final isToday = DateUtils.isSameDay(n.createdAt, DateTime.now()) ||
         DateUtils.isSameDay(n.createdAt, DateTime.now().subtract(const Duration(days: 1)));
 
-    return Container(
+    final tile = Container(
       decoration: BoxDecoration(
         color: n.isRead ? AppColors.surface : AppColors.primarySoft,
         border: const Border(bottom: BorderSide(color: AppColors.border)),
@@ -157,5 +163,19 @@ class _NotificationTile extends StatelessWidget {
         ],
       ),
     );
+    final route = _routeOf(n);
+    if (route == null) return tile;
+    return InkWell(onTap: () => context.push(route), child: tile);
+  }
+
+  /// Tujuan saat notifikasi diketuk, atau null bila tidak bisa dibuka.
+  static String? _routeOf(AppNotification n) {
+    // Slip upah: buka slip periode itu (juga bila notifikasi dikirim ulang).
+    if (n.opensPayslip) return '/payslips/${n.period}';
+    return switch (n.type) {
+      'approval_new' => '/approvals', // usulan lembur / izin baru dari bawahan
+      'overtime_submitted' => '/overtime', // lembur diajukan Mandor untuk saya
+      _ => null,
+    };
   }
 }

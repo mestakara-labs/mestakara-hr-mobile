@@ -25,8 +25,6 @@ LeaveRequest leaveRequestFromJson(Map<String, dynamic> j) => LeaveRequest(
   decidedBy: j['decided_by'],
   decidedAt: parseDate(j['decided_at']),
   rejectReason: j['reject_reason'],
-  substituteName: j['substitute_name'],
-  phone: j['phone'],
   attachmentName: j['attachment_name'],
   stage: j['stage'],
 );

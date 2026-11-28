@@ -32,7 +32,7 @@ extension HomeServiceLabels on HomeService {
     HomeService.schedule => 'Jadwal Shift',
     HomeService.recorded => 'Absen Dicatat',
     HomeService.pending => 'Absen Tertunda',
-    HomeService.leave => 'Izin & Cuti',
+    HomeService.leave => 'Izin',
     HomeService.overtime => 'Lembur',
     HomeService.payslips => 'Slip Upah',
     HomeService.approvals => 'Persetujuan',

@@ -15,11 +15,12 @@ final _sat = DateTime(2026, 11, 21);
 final _sun = DateTime(2026, 11, 22);
 
 // Jenis meniru seed backend (Bagian F1).
-const _annual = LeaveType(
+// Jenis izin bersatuan hari kerja (jenis cuti sudah tidak dipakai).
+const _workday = LeaveType(
   id: 'lt-1',
-  group: 'leave',
-  name: 'Cuti Tahunan',
-  attendanceCode: 'C',
+  group: 'permit',
+  name: 'Keperluan Dinas',
+  attendanceCode: 'I',
   unit: 'workday',
   attachmentRule: 'optional',
 );
@@ -48,17 +49,17 @@ const _late = LeaveType(
   unit: 'hour',
   attachmentRule: 'none',
 );
-const _maternity = LeaveType(
+const _special = LeaveType(
   id: 'lt-7',
-  group: 'leave',
-  name: 'Cuti Melahirkan',
-  attendanceCode: 'C',
+  group: 'permit',
+  name: 'Izin Khusus',
+  attendanceCode: 'I',
   unit: 'day',
   attachmentRule: 'required',
 );
 
 LeaveSubmission _leave({
-  LeaveType type = _annual,
+  LeaveType type = _workday,
   DateTime? start,
   DateTime? end,
   String reason = 'Acara keluarga',
@@ -89,7 +90,7 @@ LeaveSubmission _permit({
 
 void main() {
   group('validateLeaveSubmission', () {
-    test('cuti valid -> null', () {
+    test('izin hari kerja valid -> null', () {
       expect(validateLeaveSubmission(_leave()), isNull);
     });
 
@@ -100,7 +101,7 @@ void main() {
       );
     });
 
-    test('cuti hari kerja di akhir pekan saja', () {
+    test('izin hari kerja di akhir pekan saja', () {
       expect(
         validateLeaveSubmission(_leave(start: _sat, end: _sun)),
         'Rentang tanggal tidak berisi hari kerja.',
@@ -114,10 +115,10 @@ void main() {
       );
     });
 
-    test('alasan cuti kosong', () {
+    test('keterangan kosong', () {
       expect(
         validateLeaveSubmission(_leave(reason: '  ')),
-        'Alasan cuti wajib diisi.',
+        'Keterangan wajib diisi.',
       );
     });
 
@@ -158,8 +159,8 @@ void main() {
 
     test('required: lampiran selalu wajib', () {
       expect(
-        validateLeaveSubmission(_leave(type: _maternity)),
-        'Cuti Melahirkan wajib melampirkan dokumen pendukung.',
+        validateLeaveSubmission(_leave(type: _special)),
+        'Izin Khusus wajib melampirkan dokumen pendukung.',
       );
     });
   });
@@ -169,7 +170,7 @@ void main() {
       expect(_family.attachmentRequired(10), isFalse);
       expect(_sick.attachmentRequired(1), isFalse);
       expect(_sick.attachmentRequired(2), isTrue);
-      expect(_maternity.attachmentRequired(1), isTrue);
+      expect(_special.attachmentRequired(1), isTrue);
     });
 
     test('allowsAttachment false hanya untuk none', () {
@@ -179,7 +180,7 @@ void main() {
   });
 
   test('leaveDays mengikuti satuan jenis', () {
-    expect(leaveDays(_annual, _mon, _sun), 5); // hari kerja
+    expect(leaveDays(_workday, _mon, _sun), 5); // hari kerja
     expect(leaveDays(_sick, _mon, _sun), 7); // hari kalender
     expect(leaveDays(_late, _mon, _mon), 1); // per jam = satu tanggal
   });
@@ -193,30 +194,6 @@ void main() {
     expect(permitHours('08:00', '10:30'), 3);
     expect(permitHours('10:00', '08:00'), lessThanOrEqualTo(0));
     expect(permitHours('salah', '10:00'), 0);
-  });
-
-  test('leaveWarnings: hanya cek H-3, tanpa cek sisa cuti', () {
-    const summary = LeaveSummary(
-      year: 2026,
-      leaveDaysUsed: 30,
-      permitDaysUsed: 0,
-      pendingDays: 0,
-      byType: [],
-      permitsThisMonth: 0,
-      minNoticeDays: 3,
-    );
-    expect(
-      leaveWarnings(summary: summary, start: _mon, today: _mon),
-      ['Pengajuan kurang dari H-3 sebelum tanggal mulai.'],
-    );
-    expect(
-      leaveWarnings(
-        summary: summary,
-        start: _mon.add(const Duration(days: 3)),
-        today: _mon,
-      ),
-      isEmpty,
-    );
   });
 
   group('SubmitLeaveRequest', () {

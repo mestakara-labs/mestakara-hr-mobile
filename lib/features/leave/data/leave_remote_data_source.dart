@@ -4,7 +4,7 @@ import '../../../shared/data/leave_request_mapper.dart';
 import '../domain/leave_entities.dart';
 import 'leave_mapper.dart';
 
-/// Panggilan API izin & cuti (PRD 4.13, tahap 2).
+/// Panggilan API izin (PRD 4.13, tahap 2).
 ///
 /// Boleh melempar exception (DioException, error parsing); semuanya
 /// diterjemahkan menjadi Failure oleh [LeaveRepositoryImpl].
@@ -32,14 +32,6 @@ class LeaveRemoteDataSource {
     final res = await _dio.get('/mobile/leave-requests');
     return (res.data['data'] as List)
         .map((e) => leaveRequestFromJson(e))
-        .toList();
-  }
-
-  /// GET /mobile/leave-substitutes — rekan yang bisa menjadi pengganti.
-  Future<List<Substitute>> substitutes() async {
-    final res = await _dio.get('/mobile/leave-substitutes');
-    return (res.data['data'] as List)
-        .map((e) => substituteFromJson(e))
         .toList();
   }
 

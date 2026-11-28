@@ -1,9 +1,11 @@
+import 'mock_overtime.dart';
 import 'mock_server.dart';
 
 /// Endpoint mockup: kelompok kerja & riwayat jabatan (tahap 2, PRD 4.16).
 final organizationRoutes = <MockRoute>[
   MockRoute('GET', '/mobile/work-group', _workGroup),
   MockRoute('GET', '/mobile/assignment-history', _assignmentHistory),
+  MockRoute('GET', '/mobile/organization', _organization),
 ];
 
 /// GET /mobile/work-group
@@ -77,5 +79,68 @@ MockResponse _assignmentHistory(MockRequest r) {
         'decree_date': '2019-02-25',
       },
     ],
+  });
+}
+
+/// GET /mobile/organization — atasan berjenjang sampai puncak sub unit,
+/// saya, dan bawahan langsung (data dari mockPeople di mock_overtime.dart).
+MockResponse _organization(MockRequest r) {
+  final me = r.user;
+  Map<String, dynamic> person(String id, {bool direct = false, bool isMe = false}) {
+    final p = mockPeople[id]!;
+    return {
+      'employee_id': id,
+      'name': p['name'],
+      'initials': mockInitials(p['name']),
+      'position_title': p['position_title'],
+      'brm_level': p['brm_level'],
+      'employment_status': p['employment_status'],
+      'badge': isMe ? 'BRM-${p['brm_level']}' : p['employment_status'],
+      'is_direct_supervisor': direct,
+    };
+  }
+
+  if (!mockPeople.containsKey(me.id)) {
+    return MockResponse.ok({
+      'title': me.subUnitName,
+      'work_group_name': null,
+      'sub_unit_name': me.subUnitName,
+      'supervisors': [],
+      'me': {
+        'employee_id': me.id,
+        'name': me.name,
+        'initials': mockInitials(me.name),
+        'position_title': me.positionName,
+        'brm_level': null,
+        'employment_status': me.employmentStatus,
+        'badge': null,
+        'is_direct_supervisor': false,
+      },
+      'subordinates': [],
+      'direct_subordinate_count': 0,
+      'source_note': 'Data dari Master Organisasi',
+    });
+  }
+
+  final chain = <String>[];
+  var current = mockPeople[me.id]!['supervisor'] as String?;
+  while (current != null && !chain.contains(current)) {
+    chain.add(current);
+    current = mockPeople[current]!['supervisor'] as String?;
+  }
+  final subs = mockDirectSubordinates(me.id)
+    ..sort((a, b) => (mockPeople[a]!['name'] as String).compareTo(mockPeople[b]!['name'] as String));
+  final group = mockPeople[me.id]!['work_group_name'] as String;
+  return MockResponse.ok({
+    'title': [if (group != '-') group, me.subUnitName].join(' · '),
+    'work_group_name': group == '-' ? null : group,
+    'sub_unit_name': me.subUnitName,
+    'supervisors': [
+      for (final id in chain.reversed) person(id, direct: id == chain.first),
+    ],
+    'me': person(me.id, isMe: true),
+    'subordinates': [for (final id in subs) person(id)],
+    'direct_subordinate_count': subs.length,
+    'source_note': 'Data dari Master Organisasi',
   });
 }

@@ -30,4 +30,7 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   @override
   Future<Result<AssignmentHistory>> assignmentHistory() =>
       guard(_remote.assignmentHistory);
+
+  @override
+  Future<Result<OrgChart>> organization() => guard(_remote.organization);
 }

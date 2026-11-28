@@ -90,3 +90,50 @@ class Assignment {
 
   bool get isCurrent => endDate == null;
 }
+
+/// Satu orang di bagan struktur organisasi.
+class OrgPerson {
+  const OrgPerson({
+    required this.employeeId,
+    required this.name,
+    required this.initials,
+    this.positionTitle,
+    this.brmLevel,
+    this.employmentStatus,
+    this.badge,
+    this.isDirectSupervisor = false,
+  });
+
+  final String employeeId;
+  final String name;
+  final String initials;
+  final String? positionTitle;
+  final int? brmLevel;
+  final String? employmentStatus;
+
+  /// "Tetap" | "PKWT" | "Casual" | "Daily Worker"; untuk saya "BRM-n".
+  final String? badge;
+  final bool isDirectSupervisor;
+}
+
+/// Struktur organisasi (GET /mobile/organization): atasan berjenjang sampai
+/// puncak sub unit, saya, dan bawahan langsung.
+class OrgChart {
+  const OrgChart({
+    required this.title,
+    required this.supervisors,
+    required this.me,
+    required this.subordinates,
+    required this.directSubordinateCount,
+    required this.sourceNote,
+  });
+
+  final String title; // "Regu Petik A · Kebun Kertamanah"
+
+  /// Urut dari yang TERTINGGI sampai atasan langsung.
+  final List<OrgPerson> supervisors;
+  final OrgPerson me;
+  final List<OrgPerson> subordinates;
+  final int directSubordinateCount;
+  final String sourceNote;
+}

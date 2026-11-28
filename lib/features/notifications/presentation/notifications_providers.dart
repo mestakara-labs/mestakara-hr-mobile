@@ -4,10 +4,13 @@ import '../../../core/domain/result.dart';
 import '../data/notifications_repository_impl.dart';
 import '../domain/notifications_entities.dart';
 
-/// Daftar notifikasi dari server. Kegagalan muncul sebagai AsyncValue.error
-/// berisi Failure (ditampilkan oleh AsyncView).
+/// Daftar notifikasi dari server, dengan slip upah ganda per periode
+/// digabung ([collapsePayslipDuplicates]). Kegagalan muncul sebagai
+/// AsyncValue.error berisi Failure (ditampilkan oleh AsyncView).
 final notificationsProvider = FutureProvider<List<AppNotification>>(
-  (ref) async => (await ref.watch(notificationsRepositoryProvider).list()).valueOrThrow,
+  (ref) async => collapsePayslipDuplicates(
+    (await ref.watch(notificationsRepositoryProvider).list()).valueOrThrow,
+  ),
 );
 
 /// Aksi notifikasi.
