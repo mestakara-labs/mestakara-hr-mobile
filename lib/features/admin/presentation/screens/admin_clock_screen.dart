@@ -10,6 +10,7 @@ import '../../../locations/domain/location_entities.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/admin_entities.dart';
 import '../admin_providers.dart';
+import '../widgets/admin_widgets.dart' show noManagedEmployeesText;
 import '../../../overtime/presentation/widgets/overtime_widgets.dart' show SegmentToggle;
 
 /// Absenkan Karyawan — pilih karyawan (desain page 09).
@@ -76,9 +77,9 @@ class _AdminClockScreenState extends ConsumerState<AdminClockScreen> {
             children: [
               Expanded(
                 child: Text(
-                  admin?.subUnitName == null
+                  admin?.isSuperadmin ?? false
                       ? 'Seluruh sub unit'
-                      : 'Sub unit: ${admin!.subUnitName}',
+                      : 'Karyawan yang Anda kelola',
                   style: AppText.small,
                 ),
               ),
@@ -158,7 +159,11 @@ class _AdminClockScreenState extends ConsumerState<AdminClockScreen> {
             ),
           ],
         ),
-        if (c.items.isEmpty) const EmptyView('Tidak ada karyawan.'),
+        if (c.items.isEmpty)
+          // Daftar karyawan dikelola Admin Sub Unit belum diisi Superadmin.
+          ref.read(currentUserProvider).admin?.hasNoManagedEmployees ?? false
+              ? const EmptyView(noManagedEmployeesText)
+              : const EmptyView('Tidak ada karyawan.'),
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(children: [for (final e in c.items) _row(e)]),

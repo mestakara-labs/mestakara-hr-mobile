@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,14 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID');
 
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    // Firebase (proyek mestakara-hr). Konfigurasi dibaca dari
+    // android/app/google-services.json, jadi tanpa firebase_options.dart.
+    // Gagal inisialisasi tidak boleh menghentikan aplikasi.
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('Firebase gagal diinisialisasi: $e');
+    }
     // Tidak di-await: dialog izin notifikasi tidak boleh menahan tampilan pertama.
     unawaited(LocalNotifications.init());
     unawaited(registerBackgroundSync());

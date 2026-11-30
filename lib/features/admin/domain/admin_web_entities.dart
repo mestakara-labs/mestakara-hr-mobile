@@ -377,7 +377,9 @@ class SubUnitOvertime {
   });
 
   final String name;
-  final num cost;
+
+  /// null = biaya tidak dihitung (Karyawan Tetap & PKWT).
+  final num? cost;
   final int minutes;
   final int employees;
 }
@@ -394,7 +396,10 @@ class OvertimeRecapSummary {
 
   final int totalMinutes;
   final int overtimeCount;
-  final num totalCost;
+
+  /// null = biaya tidak dihitung. Lembur Karyawan Tetap & PKWT tidak
+  /// berbiaya (API mengirim null per baris / per karyawan, 0 di total).
+  final num? totalCost;
   final int employeesCount;
   final List<SubUnitOvertime> bySubUnit;
 

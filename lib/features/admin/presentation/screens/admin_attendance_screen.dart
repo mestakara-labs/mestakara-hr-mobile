@@ -18,7 +18,8 @@ import '../widgets/admin_widgets.dart';
 /// Ringkasan hari itu (Hadir · Terlambat · Izin/Sakit · Belum absen),
 /// kehadiran per sub unit (Superadmin), cari, chip filter, dan daftar
 /// karyawan. Ketuk karyawan → Detail Absensi. Admin Sub Unit hanya melihat
-/// sub unitnya (dibatasi server).
+/// karyawan yang dikelolanya (diisi Superadmin di web, dibatasi server);
+/// karyawan itu boleh berada di sub unit lain.
 class AdminAttendanceScreen extends ConsumerStatefulWidget {
   const AdminAttendanceScreen({super.key});
 
@@ -57,6 +58,9 @@ class _AdminAttendanceScreenState extends ConsumerState<AdminAttendanceScreen> {
     );
     final o = overview.value;
     final canClock = admin?.can(AdminAbility.manualClock) ?? false;
+    final superadmin = admin?.isSuperadmin ?? false;
+    // Admin Sub Unit lama: daftar karyawan dikelola belum diisi Superadmin.
+    final noneManaged = admin?.hasNoManagedEmployees ?? false;
 
     return SubPage(
       title: 'Data Absensi',
@@ -76,14 +80,16 @@ class _AdminAttendanceScreenState extends ConsumerState<AdminAttendanceScreen> {
             children: [
               Expanded(
                 child: Text(
-                  admin?.isSuperadmin ?? false
+                  superadmin
                       ? 'Semua sub unit${o == null ? '' : ' (${o.subUnitCount})'}'
+                      : (o?.subUnitCount ?? 0) > 1
+                      ? 'Karyawan dikelola di ${o!.subUnitCount} sub unit'
                       : 'Sub unit: ${admin?.subUnitName ?? '-'}',
                   style: AppText.small,
                 ),
               ),
               StatusPill(
-                admin?.isSuperadmin ?? false ? 'Superadmin' : 'Akses Admin',
+                superadmin ? 'Superadmin' : 'Akses Admin',
                 tone: Tone.indigo,
               ),
             ],
@@ -102,7 +108,9 @@ class _AdminAttendanceScreenState extends ConsumerState<AdminAttendanceScreen> {
           ),
           const SizedBox(height: 8),
           if (o != null) AttendanceCountsRow(counts: o.today),
-          if (o != null && (admin?.isSuperadmin ?? false) && o.bySubUnit.isNotEmpty) ...[
+          // Superadmin, atau Admin Sub Unit yang karyawan dikelolanya
+          // tersebar di lebih dari satu sub unit.
+          if (o != null && (superadmin || o.subUnitCount > 1) && o.bySubUnit.isNotEmpty) ...[
             const SectionHeader('Kehadiran per Sub Unit'),
             AppCard(
               child: Column(
@@ -164,7 +172,10 @@ class _AdminAttendanceScreenState extends ConsumerState<AdminAttendanceScreen> {
             builder: (page) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (page.items.isEmpty) const EmptyView('Tidak ada data absensi.'),
+                if (page.items.isEmpty)
+                  noneManaged
+                      ? const EmptyView(noManagedEmployeesText)
+                      : const EmptyView('Tidak ada data absensi.'),
                 for (final r in page.items) _RecordRow(record: r),
                 if (page.hasMore)
                   Padding(
@@ -177,9 +188,9 @@ class _AdminAttendanceScreenState extends ConsumerState<AdminAttendanceScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                if (!(admin?.isSuperadmin ?? false))
+                if (!superadmin && !noneManaged)
                   Text(
-                    'Hanya karyawan di sub unit Anda yang ditampilkan.',
+                    'Hanya karyawan yang Anda kelola yang ditampilkan.',
                     style: AppText.caption,
                     textAlign: TextAlign.center,
                   ),

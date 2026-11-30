@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/providers.dart' show unsentAttendanceCountProvider;
+import '../../../app/providers.dart'
+    show unregisterPushTokenProvider, unsentAttendanceCountProvider;
 import '../../../core/api_client.dart';
 import '../../../core/domain/result.dart';
 import '../data/auth_repository_impl.dart';
@@ -57,6 +58,7 @@ class SessionController extends Notifier<SessionState> {
   SessionState build() {
     // Dipanggil ApiClient saat refresh token tidak berlaku lagi.
     Api.onSessionExpired = _onExpired;
+    Api.onAdminForbidden = _onAdminForbidden;
     _restore();
     return const SessionState(status: SessionStatus.checking);
   }
@@ -119,6 +121,18 @@ class SessionController extends Notifier<SessionState> {
     state = SessionState(status: SessionStatus.loggedIn, user: user);
   }
 
+  /// Panel admin dibalas 403. Bila peran admin dicabut di web, /me kini
+  /// mengirim admin = null: beranda menyembunyikan panel dan router menutup
+  /// layar /admin/* (lihat router.dart). Tidak logout. Beberapa 403
+  /// bersamaan cukup memuat /me sekali.
+  Future<void>? _adminCheck;
+  void _onAdminForbidden() {
+    if (state.status != SessionStatus.loggedIn) return;
+    _adminCheck ??= refreshUser()
+        .catchError((_) {})
+        .whenComplete(() => _adminCheck = null);
+  }
+
   /// Logout ditolak bila masih ada absen belum terkirim (AUTH-11).
   /// Mengembalikan jumlah absen tertunda; 0 berarti logout berhasil.
   ///
@@ -129,6 +143,7 @@ class SessionController extends Notifier<SessionState> {
     final unsent = await Logout(
       ref.read(authRepositoryProvider),
       unsentCount: ref.read(unsentAttendanceCountProvider),
+      beforeLogout: ref.read(unregisterPushTokenProvider),
     )(state.user?.id);
     if (unsent > 0) return unsent;
     state = const SessionState(status: SessionStatus.loggedOut);

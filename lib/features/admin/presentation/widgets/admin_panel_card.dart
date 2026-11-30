@@ -63,8 +63,13 @@ class AdminPanelCard extends ConsumerWidget {
                           ? (admin.subUnitName ?? 'Seluruh sub unit')
                           : superadmin
                           ? '${o.subUnitCount} sub unit · ${o.employeeCount} karyawan'
+                          : admin.hasNoManagedEmployees
+                          ? 'Belum ada karyawan yang dikelola'
+                          // Karyawan dikelola boleh berada di sub unit lain.
+                          : o.subUnitCount > 1
+                          ? '${o.employeeCount} karyawan dikelola · ${o.subUnitCount} sub unit'
                           : '${o.subUnitName ?? admin.subUnitName ?? '-'} · '
-                                '${o.employeeCount} karyawan',
+                                '${o.employeeCount} karyawan dikelola',
                       style: AppText.caption,
                     ),
                   ],

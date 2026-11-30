@@ -86,9 +86,17 @@ final _emps = <_Emp>[
   _Emp('e601', 'Ujang Hermawan', 'Pemetik Teh', 'Regu Petik 2', 'Casual', 'Kebun Sedep', clockIn: '06:47', outside: true),
 ];
 
-List<_Emp> _scope(MockUser u) => _isSuper(u)
-    ? _emps
-    : _emps.where((e) => e.subUnit == (u.admin?['sub_unit']?['name'] ?? u.subUnitName)).toList();
+/// Superadmin: semua karyawan. Admin Sub Unit: karyawan dikelola saja
+/// (boleh di sub unit lain; kosong sampai diisi Superadmin). Filter
+/// sub_unit_id hanya menyaring, tidak pernah 403.
+List<_Emp> _scope(MockUser u, [Map<String, dynamic>? query]) {
+  final managed = u.managedEmployeeIds ?? const <String>[];
+  final unit = query?['sub_unit_id']?.toString();
+  return _emps
+      .where((e) => _isSuper(u) || managed.contains(e.id))
+      .where((e) => unit == null || unit.isEmpty || e.subUnit == unit)
+      .toList();
+}
 
 Map<String, dynamic> _employee(_Emp e) => {
   'id': e.id,
@@ -163,7 +171,7 @@ MockResponse _clockCandidates(MockRequest r) {
   final type = r.query['clock_type'] ?? 'in';
   final status = r.query['status'] ?? 'pending';
   final search = (r.query['search'] ?? '').toString().toLowerCase();
-  final list = _scope(u);
+  final list = _scope(u, r.query);
   bool pending(_Emp e) => type == 'in'
       ? e.clockIn == null && e.code == null
       : e.clockIn != null && e.clockOut == null;
@@ -300,7 +308,7 @@ MockResponse _records(MockRequest r) {
   final note = r.query['clock_in_note'];
   final flag = r.query['flags'];
   final items = [
-    for (final e in _scope(u))
+    for (final e in _scope(u, r.query))
       if (search.isEmpty || e.name.toLowerCase().contains(search) || e.group.toLowerCase().contains(search))
         _recordJson(e, date),
   ].where((x) {

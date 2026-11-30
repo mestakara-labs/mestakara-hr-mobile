@@ -32,6 +32,10 @@ AdminAccess? adminAccessFromJson(Object? j) {
     subUnitId: sub is Map ? sub['id']?.toString() : null,
     subUnitName: sub is Map ? sub['name']?.toString() : null,
     abilities: {for (final a in (j['abilities'] as List? ?? const [])) '$a'},
+    managedEmployeesCount: switch (j['managed_employees_count']) {
+      final num n => n.toInt(),
+      _ => null,
+    },
   );
 }
 

@@ -7,6 +7,22 @@ import 'package:mestakara_hr_mobile/features/auth/data/auth_mapper.dart';
 import 'package:mestakara_hr_mobile/features/auth/domain/auth_entities.dart';
 
 void main() {
+  test('rekap lembur: biaya null (Tetap & PKWT) tetap null, angka terbaca', () {
+    final s = overtimeRecapFromJson({
+      'total_minutes': 120,
+      'overtime_count': 2,
+      'total_cost': null,
+      'employees_count': 1,
+      'cost_by_sub_unit': [
+        {'name': 'Kebun Kertamanah', 'cost': null, 'minutes': 120, 'employees_count': 1},
+        {'name': 'Kebun Sedep', 'cost': 45000, 'minutes': 60, 'employees_count': 1},
+      ],
+    });
+    expect(s.totalCost, isNull);
+    expect(s.bySubUnit.first.cost, isNull);
+    expect(s.bySubUnit.last.cost, 45000);
+  });
+
   test('me.admin & capabilities admin terbaca', () {
     final a = adminAccessFromJson({
       'role': 'Admin Sub Unit',

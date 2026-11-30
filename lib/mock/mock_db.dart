@@ -9,12 +9,20 @@ import 'package:flutter/foundation.dart';
 ///   budi.santoso — Karyawan Tetap + atasan (hanya absenkan bawahan)
 ///   rudi.hartono — Karyawan PKWT tanpa bawahan (tidak ada fitur absen)
 ///   hp.lain      — contoh akun yang terikat ke HP lain (login ditolak)
+///   sri.wahyuni  — Admin Sub Unit, karyawan dikelola di 2 sub unit
+///   hendra.gunawan — Superadmin
+///   admin.baru   — Admin Sub Unit lama, daftar karyawan dikelola kosong
 class MockDb {
   /// Diatur dari menu Profil → "Simulasi offline" (hanya mode mockup).
   /// Memakai ValueNotifier agar indikator Online/Offline ikut berubah.
   static final offlineSimulation = ValueNotifier<bool>(false);
   static bool get simulateOffline => offlineSimulation.value;
   static set simulateOffline(bool v) => offlineSimulation.value = v;
+
+  /// Diatur dari menu Profil → "Simulasi cabut peran admin": meniru
+  /// "Hapus akun role" di web. /mobile/admin/* membalas 403 dan /mobile/me
+  /// mengirim admin = null, tetapi token tetap berlaku (tidak logout).
+  static bool adminRevoked = false;
 
   static const password = '123456';
 
@@ -110,6 +118,35 @@ class MockDb {
         'sub_unit': {'id': 'su-1', 'name': 'Kebun Kertamanah'},
         'abilities': ['rekap-hadir.lihat', 'absen-manual.kelola', 'lembur.rekap'],
       },
+      // Karyawan dikelola: Kebun Kertamanah + satu di Kebun Sedep.
+      managedEmployeeIds: const [
+        'e201', '101', 'e202', 'e203', 'e204', 'e205', //
+        'e302', 'e303', 'e304', 'e305', 'e601',
+      ],
+    ),
+    MockUser(
+      id: '107',
+      name: 'Asep Sunandar',
+      username: 'admin.baru',
+      email: 'asep.sunandar@mestakara.id',
+      nik: '2018050021',
+      registrationNumber: 'T-0021',
+      positionName: 'Staf SDM',
+      subUnitName: 'Kebun Malabar',
+      employmentStatus: 'Karyawan Tetap',
+      workGroupName: '-',
+      supervisorName: 'Kepala Tata Usaha',
+      canClockSelf: false,
+      canClockForSubordinates: false,
+      canApprove: false,
+      canSelfService: true,
+      admin: {
+        'role': 'Admin Sub Unit',
+        'sub_unit': {'id': 'su-2', 'name': 'Kebun Malabar'},
+        'abilities': ['rekap-hadir.lihat', 'absen-manual.kelola', 'lembur.rekap'],
+      },
+      // Akun lama: belum diisi Superadmin.
+      managedEmployeeIds: const [],
     ),
     MockUser(
       id: '106',
@@ -203,7 +240,8 @@ class MockUser {
     required this.canApprove,
     required this.canSelfService,
     this.canSubmitOvertime = false,
-    this.admin,
+    this._admin,
+    this.managedEmployeeIds,
   });
 
   final String id;
@@ -225,8 +263,13 @@ class MockUser {
   /// Jabatan Mandor / BRM-5 ke atas (MobileCapabilities::canSubmitOvertime).
   final bool canSubmitOvertime;
 
-  /// Peran admin (me.admin) untuk panel admin; null = karyawan biasa.
-  final Map<String, dynamic>? admin;
+  /// Peran admin (me.admin) untuk panel admin; null = karyawan biasa atau
+  /// peran sedang dicabut ([MockDb.adminRevoked]).
+  final Map<String, dynamic>? _admin;
+  Map<String, dynamic>? get admin => MockDb.adminRevoked ? null : _admin;
+
+  /// Karyawan dikelola Admin Sub Unit (diisi Superadmin di web).
+  final List<String>? managedEmployeeIds;
 
   /// Bentuk JSON sama dengan yang diharapkan dari GET /mobile/me.
   Map<String, dynamic> toJson() {
@@ -258,7 +301,15 @@ class MockUser {
         'is_superadmin': admin?['role'] == 'Superadmin',
         'is_sub_unit_admin': admin?['role'] == 'Admin Sub Unit',
       },
-      'admin': admin,
+      'admin': admin == null
+          ? null
+          : {
+              ...?admin,
+              // null untuk Superadmin; 0 = daftar belum diisi Superadmin.
+              'managed_employees_count': admin?['role'] == 'Superadmin'
+                  ? null
+                  : (managedEmployeeIds?.length ?? 0),
+            },
     };
   }
 }

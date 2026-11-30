@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -19,11 +21,57 @@ import '../domain/reminder_scheduler.dart';
 /// API statis dipertahankan karena [init] dipanggil dari main.dart sebelum
 /// ProviderScope ada.
 ///
-/// TODO(push): notifikasi push dari server (NOTIF-02/03/04) memakai
-/// firebase_messaging setelah google-services.json tersedia.
+/// Push dari server (NOTIF-02/03/04) yang tiba saat aplikasi terbuka juga
+/// ditampilkan lewat sini ([showPush]); lihat push_listener.dart.
 class LocalNotifications {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  static final _readyCompleter = Completer<void>();
+
+  /// Selesai setelah [init] berhasil (init tidak di-await di main.dart).
+  static Future<void> get whenReady => _readyCompleter.future;
+
+  /// Notifikasi push yang ditampilkan di sini diketuk; payload = rute.
+  /// Diisi PushListener.
+  static void Function(String? payload)? onTap;
+
+  static const _pushDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'server_notice',
+      'Pemberitahuan',
+      channelDescription: 'Persetujuan izin & lembur, slip upah, dan kabar lain dari kantor',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  /// Tampilkan push yang tiba saat aplikasi terbuka. [route] dibuka saat
+  /// notifikasi diketuk.
+  static Future<void> showPush({
+    required int id,
+    String? title,
+    String? body,
+    String? route,
+  }) async {
+    if (!_ready) return;
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: _pushDetails,
+      payload: route,
+    );
+  }
+
+  /// Rute notifikasi lokal yang membuka aplikasi dari keadaan tertutup.
+  static Future<String?> launchPayload() async {
+    if (!_ready) return null;
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    return (details?.didNotificationLaunchApp ?? false)
+        ? details?.notificationResponse?.payload
+        : null;
+  }
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -50,18 +98,21 @@ class LocalNotifications {
         android: AndroidInitializationSettings('@drawable/ic_notification'),
         iOS: DarwinInitializationSettings(),
       ),
+      onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
     );
     // Android 13+: minta izin menampilkan notifikasi.
     await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
     _ready = true;
+    if (!_readyCompleter.isCompleted) _readyCompleter.complete();
   }
 
   /// Ganti semua pengingat dengan jadwal [days] (hanya hari kerja ke depan).
   static Future<void> scheduleShiftReminders(List<ScheduleDay> days) async {
     if (!_ready) return;
-    await _plugin.cancelAll();
+    // Hanya yang terjadwal: notifikasi push yang sedang tampil tidak ikut hilang.
+    await _plugin.cancelAllPendingNotifications();
 
     var id = 0;
     for (final r in planAttendanceReminders(days, now: DateTime.now())) {

@@ -267,12 +267,28 @@ class _MockPanelState extends State<_MockPanel> {
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text('Simulasi offline', style: AppText.custom(14, FontWeight.w700)),
-        subtitle: Text('Server mockup dianggap tidak terjangkau', style: AppText.caption),
-        value: MockDb.simulateOffline,
-        onChanged: (v) => setState(() => MockDb.simulateOffline = v),
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Simulasi offline', style: AppText.custom(14, FontWeight.w700)),
+            subtitle: Text('Server mockup dianggap tidak terjangkau', style: AppText.caption),
+            value: MockDb.simulateOffline,
+            onChanged: (v) => setState(() => MockDb.simulateOffline = v),
+          ),
+          // Uji "Hapus akun role" di web saat aplikasi terbuka: profil belum
+          // dimuat ulang, jadi panel admin baru hilang setelah 403 pertama.
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Simulasi cabut peran admin', style: AppText.custom(14, FontWeight.w700)),
+            subtitle: Text(
+              'Panel admin dibalas 403; buka menu panel admin untuk menguji',
+              style: AppText.caption,
+            ),
+            value: MockDb.adminRevoked,
+            onChanged: (v) => setState(() => MockDb.adminRevoked = v),
+          ),
+        ],
       ),
     );
   }

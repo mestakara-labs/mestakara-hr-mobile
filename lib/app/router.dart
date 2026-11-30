@@ -65,12 +65,17 @@ final routerProvider = Provider<GoRouter>((ref) {
 
     // Arahkan ke login bila belum masuk, dan ke beranda bila sudah.
     redirect: (context, state) {
-      final status = ref.read(sessionProvider).status;
+      final session = ref.read(sessionProvider);
+      final status = session.status;
       final atLogin = state.matchedLocation == '/login';
       final atSplash = state.matchedLocation == '/splash';
       if (status == SessionStatus.checking) return atSplash ? null : '/splash';
       if (status == SessionStatus.loggedOut) return atLogin ? null : '/login';
       if (atLogin || atSplash) return '/home';
+      // Peran admin dicabut saat aplikasi terbuka → tutup layar panel admin.
+      if (state.matchedLocation.startsWith('/admin/') && session.user?.admin == null) {
+        return '/home';
+      }
       return null;
     },
 

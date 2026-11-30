@@ -57,6 +57,7 @@ class AdminAccess {
     required this.abilities,
     this.subUnitId,
     this.subUnitName,
+    this.managedEmployeesCount,
   });
 
   final String role; // "Superadmin" | "Admin Sub Unit"
@@ -64,7 +65,14 @@ class AdminAccess {
   final String? subUnitName; // null = seluruh sub unit
   final Set<String> abilities;
 
+  /// Jumlah karyawan dikelola Admin Sub Unit (diisi Superadmin di web);
+  /// null untuk Superadmin (mengelola semua karyawan).
+  final int? managedEmployeesCount;
+
   bool get isSuperadmin => role == 'Superadmin';
+
+  /// Admin Sub Unit lama yang daftar karyawan dikelolanya belum diisi.
+  bool get hasNoManagedEmployees => !isSuperadmin && managedEmployeesCount == 0;
   bool can(String ability) => abilities.contains(ability);
 
   /// "Admin Sub Unit · Kebun Kertamanah" / "Superadmin SDM · Seluruh Sub Unit".

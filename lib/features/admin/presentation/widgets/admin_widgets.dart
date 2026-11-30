@@ -198,6 +198,12 @@ const overtimeRejectCodes = {
   'other': 'Lainnya',
 };
 
+/// Admin Sub Unit yang daftar karyawan dikelolanya belum diisi Superadmin
+/// di web (akun lama tidak diisi otomatis).
+const noManagedEmployeesText =
+    'Belum ada karyawan yang dikelola. Minta Superadmin mengisi daftar '
+    'karyawan yang Anda kelola di web.';
+
 /// Pesan ringkas hasil keputusan sekaligus.
 String bulkMessage(String verb, AdminBulkResult r) => r.failed.isEmpty
     ? '${r.done} pengajuan $verb.'

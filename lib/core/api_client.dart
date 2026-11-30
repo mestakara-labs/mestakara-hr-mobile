@@ -43,6 +43,11 @@ class Api {
   /// Diisi oleh SessionController. Dipanggil saat refresh token tidak berlaku.
   static void Function()? onSessionExpired;
 
+  /// Diisi oleh SessionController. Dipanggil saat /mobile/admin/* membalas
+  /// 403: peran admin mungkin baru dicabut di web (token mobile tetap
+  /// berlaku), jadi profil dimuat ulang tanpa logout.
+  static void Function()? onAdminForbidden;
+
   static Dio _create({required bool withAuth}) {
     final dio = Dio(
       BaseOptions(
@@ -132,6 +137,11 @@ class _AuthInterceptor extends QueuedInterceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
+    if (err.response?.statusCode == 403 &&
+        err.requestOptions.path.contains('/mobile/admin/')) {
+      Api.onAdminForbidden?.call();
+    }
+
     final alreadyRetried = err.requestOptions.extra['retried'] == true;
     if (err.response?.statusCode != 401 || alreadyRetried) {
       return handler.next(err);

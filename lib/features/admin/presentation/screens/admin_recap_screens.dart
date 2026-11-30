@@ -19,6 +19,9 @@ String _jt(num v) => v.abs() >= 1000000
     ? '${v < 0 ? '−' : ''}Rp${(v.abs() / 1000000).toStringAsFixed(1).replaceAll('.', ',')} jt'
     : Fmt.rupiah(v);
 
+/// Seperti [_jt]; null (biaya tidak dihitung) → "-".
+String _jtN(num? v) => v == null ? '-' : _jt(v);
+
 Widget _bigCard(String label, String value, String sub) => AppCard(
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +184,8 @@ class AdminOvertimeRecapScreen extends StatelessWidget {
     downloadLabel: 'Unduh Rekap Lembur (Excel)',
     reload: (ref) => ref.invalidate(overtimeRecapProvider),
     note: 'Lembur hanya diajukan oleh jabatan Mandor / BRM-5 ke atas untuk '
-        'diri sendiri & bawahannya.',
+        'diri sendiri & bawahannya. Upah lembur tidak mencakup Karyawan '
+        'Tetap & PKWT.',
     builder: (s) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -192,7 +196,7 @@ class AdminOvertimeRecapScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _stats([
-          (_jt(s.totalCost), 'Upah lembur'),
+          (_jtN(s.totalCost), 'Upah lembur'),
           (
             '${s.avgHoursPerEmployee.toStringAsFixed(1).replaceAll('.', ',')} jam',
             'Rata-rata/org',
@@ -201,7 +205,7 @@ class AdminOvertimeRecapScreen extends StatelessWidget {
         const SectionHeader('Lembur per Sub Unit'),
         if (s.bySubUnit.isEmpty) const EmptyView('Belum ada lembur disetujui.'),
         for (final u in s.bySubUnit)
-          _unitRow(u.name, '${u.employees} org · ${_jt(u.cost)}', minutesLabel(u.minutes)),
+          _unitRow(u.name, '${u.employees} org · ${_jtN(u.cost)}', minutesLabel(u.minutes)),
       ],
     ),
   );

@@ -61,7 +61,7 @@ void main() {
     );
 
     expect(find.text('Panel Admin Sub Unit'), findsOneWidget);
-    expect(find.text('Kebun Kertamanah · 142 karyawan'), findsOneWidget);
+    expect(find.text('Kebun Kertamanah · 142 karyawan dikelola'), findsOneWidget);
     expect(find.text('118'), findsOneWidget);
     expect(find.text('Data Absensi'), findsOneWidget);
     expect(find.text('Absenkan Karyawan'), findsOneWidget);

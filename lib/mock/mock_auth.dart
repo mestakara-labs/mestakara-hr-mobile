@@ -11,6 +11,9 @@ final authRoutes = [
   MockRoute('POST', '/mobile/change-password', _changePassword),
   MockRoute('GET', '/mobile/notifications', _notifications),
   MockRoute('POST', '/mobile/notifications/read', _readNotifications),
+  // Token push (kontrak usulan, lihat push_token_remote_data_source.dart).
+  MockRoute('POST', '/mobile/devices/push-token', (r) => MockResponse.ok(null)),
+  MockRoute('DELETE', '/mobile/devices/push-token', (r) => MockResponse.ok(null)),
 ];
 
 /// POST /mobile/login

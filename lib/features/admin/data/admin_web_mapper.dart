@@ -10,6 +10,7 @@ import '../domain/admin_entities.dart';
 int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 int? _iN(Object? v) => v == null ? null : _i(v);
 num _n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+num? _nN(Object? v) => v == null ? null : _n(v);
 String? _s(Object? v) => v?.toString();
 Map _m(Object? v) => v is Map ? v : const {};
 
@@ -216,13 +217,13 @@ AdminBulkResult adminBulkFromJson(Map j, String okKey) => AdminBulkResult(
 OvertimeRecapSummary overtimeRecapFromJson(Map j) => OvertimeRecapSummary(
   totalMinutes: _i(j['total_minutes']),
   overtimeCount: _i(j['overtime_count']),
-  totalCost: _n(j['total_cost']),
+  totalCost: _nN(j['total_cost']),
   employeesCount: _i(j['employees_count']),
   bySubUnit: [
     for (final u in (j['cost_by_sub_unit'] as List? ?? const []))
       SubUnitOvertime(
         name: u['name'] ?? '-',
-        cost: _n(u['cost']),
+        cost: _nN(u['cost']),
         minutes: _i(u['minutes']),
         employees: _i(u['employees_count']),
       ),

@@ -8,6 +8,7 @@ import '../features/locations/data/gps_service.dart';
 import '../features/locations/domain/location_entities.dart';
 import '../features/notifications/data/local_notifications.dart';
 import '../features/notifications/domain/reminder_scheduler.dart';
+import '../features/notifications/presentation/push_controller.dart';
 import '../features/schedule/data/schedule_repository_impl.dart';
 import '../features/schedule/domain/schedule_repository.dart';
 
@@ -84,6 +85,12 @@ final syncAttendanceProvider = Provider<SyncAttendance>(
 /// untuk menyimpan absen kind 'proxy'.
 final sharedAttendanceQueueProvider = Provider<AttendanceQueueRepository>(
   (ref) => ref.watch(attendanceQueueRepositoryProvider),
+);
+
+/// Hapus token push perangkat di server, dipanggil sebelum logout (token
+/// login masih berlaku). Push milik fitur notifikasi, bukan domain auth.
+final unregisterPushTokenProvider = Provider<Future<void> Function()>(
+  (ref) => ref.watch(pushControllerProvider).unregisterToken,
 );
 
 /// Jumlah absen belum terkirim milik pengguna tersebut. Logout ditahan

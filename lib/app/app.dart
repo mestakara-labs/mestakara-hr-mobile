@@ -5,9 +5,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/connectivity.dart';
+import '../features/notifications/presentation/push_controller.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
+
+/// ScaffoldMessenger aplikasi: snackbar yang tidak terikat satu layar.
+final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Widget paling atas aplikasi.
 ///
@@ -33,6 +37,12 @@ class _MestakaraAppState extends ConsumerState<MestakaraApp>
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(minutes: 15), (_) => _syncNow());
     _syncNow();
+    // Notifikasi push (FCM): ketukan notifikasi membuka rute tujuannya.
+    unawaited(
+      ref.read(pushControllerProvider).start(
+        open: (route) => ref.read(routerProvider).push(route),
+      ),
+    );
   }
 
   @override
@@ -58,7 +68,26 @@ class _MestakaraAppState extends ConsumerState<MestakaraApp>
       if (previous?.value == false && next.value == true) _syncNow();
     });
 
+    ref.listen(sessionProvider, (previous, next) {
+      // Baru masuk (login, atau sesi tersimpan saat aplikasi dibuka):
+      // kirim token push ke server dan buka notifikasi yang tertunda.
+      if (previous?.status != SessionStatus.loggedIn &&
+          next.status == SessionStatus.loggedIn) {
+        unawaited(ref.read(pushControllerProvider).onLoggedIn());
+      }
+
+      // Peran admin dicabut di web saat aplikasi terbuka (masih login).
+      if (previous?.user?.admin != null &&
+          next.status == SessionStatus.loggedIn &&
+          next.user?.admin == null) {
+        rootMessengerKey.currentState?.showSnackBar(
+          const SnackBar(content: Text('Akses admin Anda telah dicabut.')),
+        );
+      }
+    });
+
     return MaterialApp.router(
+      scaffoldMessengerKey: rootMessengerKey,
       title: 'Absensi Mestakara',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
