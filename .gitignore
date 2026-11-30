@@ -52,3 +52,21 @@ patrol_test/test_bundle.dart
 
 # Worktree sementara agen Claude Code
 .claude/worktrees/
+
+# Konfigurasi lingkungan lokal (salin dari env/*.example.json)
+/env/*.json
+!/env/*.example.json
+
+# Firebase config (unduh dari Firebase Console)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
+# Artefak build Android
+/android/build/
+
+# Tangkapan layar & file sementara di root proyek
+/*.png
+/*.jpg
+
+# Pengaturan lokal Claude Code
+.claude/

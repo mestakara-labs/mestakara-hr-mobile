@@ -13,6 +13,16 @@ tahap 2 (upah, lembur, izin & cuti, dinas luar, persetujuan).
 
 ## 1. Menjalankan
 
+File `env/*.json` dan `android/app/google-services.json` tidak masuk git.
+Saat pertama clone, salin templatnya lalu sesuaikan isinya:
+
+```bash
+cp env/dev.example.json env/dev.json
+cp env/staging.example.json env/staging.json
+cp env/prod.example.json env/prod.json
+# google-services.json: unduh dari Firebase Console (proyek mestakara-hr)
+```
+
 ```bash
 flutter pub get
 flutter run --dart-define-from-file=env/dev.json       # pengembangan (mockup aktif)

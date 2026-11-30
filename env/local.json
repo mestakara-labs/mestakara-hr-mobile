@@ -1,7 +1,0 @@
-{
-  "APP_ENV": "dev",
-  "API_BASE_URL": "http://10.0.2.2:8000/api/v1",
-  "USE_MOCK": false,
-  "SKIP_INTEGRITY_CHECK": true,
-  "USE_FAKE_GPS": true
-}
